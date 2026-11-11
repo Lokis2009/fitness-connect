@@ -20,6 +20,24 @@ export const ENVIRONMENTS: Record<string, EnvConfig> = {
   },
 };
 
+/** Names that more than one stack (or the pipeline role's permissions) must agree on. */
+export interface ResourceNames {
+  readonly clusterName: string;
+  readonly repositoryName: string;
+  readonly bucketName: string;
+  readonly logGroupName: string;
+  /** Every ECS task definition family of the environment starts with this. */
+  readonly taskFamilyPrefix: string;
+}
+
+/** Derives the shared resource names of an environment. Bucket names are global, so they include the account. */
+export function resourceNames(
+  _config: EnvConfig,
+  _account: string,
+): ResourceNames {
+  throw new Error('not implemented');
+}
+
 /** Returns the config for `name`, or throws listing the known names. */
 export function getEnvConfig(name: string): EnvConfig {
   const config = ENVIRONMENTS[name];
