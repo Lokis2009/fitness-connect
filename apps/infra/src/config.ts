@@ -32,10 +32,17 @@ export interface ResourceNames {
 
 /** Derives the shared resource names of an environment. Bucket names are global, so they include the account. */
 export function resourceNames(
-  _config: EnvConfig,
-  _account: string,
+  config: EnvConfig,
+  account: string,
 ): ResourceNames {
-  throw new Error('not implemented');
+  const prefix = `fc-${config.name}`;
+  return {
+    clusterName: prefix,
+    repositoryName: `${prefix}-api`,
+    bucketName: `${prefix}-web-${account}-${config.region}`,
+    logGroupName: `/fc/${config.name}/api`,
+    taskFamilyPrefix: `${prefix}-`,
+  };
 }
 
 /** Returns the config for `name`, or throws listing the known names. */

@@ -52,13 +52,18 @@ describe('BaseStack database', () => {
     });
   });
 
-  it('has no ingress rule of its own (the API stack opens port 5432 to the tasks)', () => {
-    const groups = propsOf(template, 'AWS::EC2::SecurityGroup');
-    expect(groups.length).toBeGreaterThan(0);
-    for (const group of groups) {
-      expect(group['SecurityGroupIngress']).toBeUndefined();
-    }
-    template.resourceCountIs('AWS::EC2::SecurityGroupIngress', 0);
+  it('accepts connections on 5432 from the API tasks only', () => {
+    const database = propsOf(template, 'AWS::EC2::SecurityGroup').find(
+      (group) => group['GroupDescription'] === 'fc-dev database',
+    );
+    expect(database?.['SecurityGroupIngress']).toBeUndefined();
+    template.resourceCountIs('AWS::EC2::SecurityGroupIngress', 2);
+    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
+      IpProtocol: 'tcp',
+      FromPort: 5432,
+      ToPort: 5432,
+      SourceSecurityGroupId: Match.anyValue(),
+    });
   });
 
   it('generates URL-safe credentials in Secrets Manager', () => {
@@ -68,6 +73,34 @@ describe('BaseStack database', () => {
         GenerateStringKey: 'password',
       }),
     });
+  });
+});
+
+describe('BaseStack load balancer access', () => {
+  it('admits only CloudFront on port 80', () => {
+    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
+      IpProtocol: 'tcp',
+      FromPort: 80,
+      ToPort: 80,
+      SourcePrefixListId: Match.anyValue(),
+    });
+    const groups = propsOf(template, 'AWS::EC2::SecurityGroup');
+    for (const group of groups) {
+      expect(JSON.stringify(group['SecurityGroupIngress'] ?? [])).not.toContain(
+        '0.0.0.0/0',
+      );
+    }
+    expect(
+      propsOf(template, 'AWS::EC2::SecurityGroupIngress').map(
+        (r) => r['CidrIp'],
+      ),
+    ).not.toContain('0.0.0.0/0');
+  });
+
+  it('looks up the CloudFront origin-facing prefix list instead of hard-coding its id', () => {
+    expect(JSON.stringify(template.toJSON())).toContain(
+      'com.amazonaws.global.cloudfront.origin-facing',
+    );
   });
 });
 

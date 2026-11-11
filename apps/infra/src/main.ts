@@ -8,10 +8,9 @@ import { WebStack } from './stacks/web-stack';
 const app = new App();
 const config = getEnvConfig(String(app.node.tryGetContext('env') ?? 'dev'));
 const imageTag = String(app.node.tryGetContext('imageTag') ?? 'unset');
-const env = {
-  account: process.env['CDK_DEFAULT_ACCOUNT'],
-  region: config.region,
-};
+// Region only: with a concrete account too, constructs such as Vpc trigger context lookups, which
+// need credentials and write cdk.context.json. The account comes from the credentials at deploy time.
+const env = { region: config.region };
 
 new GithubStack(app, `fc-${config.name}-github`, { env, config });
 const base = new BaseStack(app, `fc-${config.name}-base`, { env, config });

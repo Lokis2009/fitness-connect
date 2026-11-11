@@ -12,7 +12,8 @@
       "outputs": ["{workspaceRoot}/dist/apps/infra/cdk.out"],
       "options": {
         "cwd": "apps/infra",
-        "command": "tsc -p tsconfig.app.json --noEmit"
+        "commands": ["tsc -p tsconfig.app.json --noEmit", "cdk synth --quiet"],
+        "parallel": false
       }
     },
     "synth": {

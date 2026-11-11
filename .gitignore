@@ -32,3 +32,6 @@ vitest.config.*.timestamp*
 # Playwright output
 test-results
 playwright-report
+
+# CDK context cache (holds the AWS account id)
+/apps/infra/cdk.context.json

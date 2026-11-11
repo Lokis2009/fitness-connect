@@ -23,31 +23,13 @@ beforeAll(() => {
 });
 
 describe('ApiStack load balancer', () => {
-  it('is internet facing but only admits CloudFront on port 80', () => {
+  it('is internet facing', () => {
     template.hasResourceProperties(
       'AWS::ElasticLoadBalancingV2::LoadBalancer',
       {
         Scheme: 'internet-facing',
         Type: 'application',
       },
-    );
-    template.hasResourceProperties('AWS::EC2::SecurityGroup', {
-      SecurityGroupIngress: [
-        Match.objectLike({
-          FromPort: 80,
-          ToPort: 80,
-          SourcePrefixListId: Match.anyValue(),
-        }),
-      ],
-    });
-    expect(JSON.stringify(template.toJSON())).not.toContain(
-      '"CidrIp":"0.0.0.0/0","FromPort"',
-    );
-  });
-
-  it('looks up the CloudFront origin-facing prefix list instead of hard-coding its id', () => {
-    expect(JSON.stringify(template.toJSON())).toContain(
-      'com.amazonaws.global.cloudfront.origin-facing',
     );
   });
 
@@ -86,18 +68,14 @@ describe('ApiStack task definitions', () => {
       expect.arrayContaining([
         { Name: 'NODE_ENV', Value: 'development' },
         { Name: 'DB_NAME', Value: 'fitness_connect' },
+        { Name: 'DB_HOST', Value: expect.anything() },
+        { Name: 'DB_PORT', Value: expect.anything() },
         { Name: 'API_PORT', Value: '3000' },
       ]),
     );
     const secretNames = container.Secrets.map((s: { Name: string }) => s.Name);
     expect(secretNames).toEqual(
-      expect.arrayContaining([
-        'DB_USER',
-        'DB_PASSWORD',
-        'DB_HOST',
-        'DB_PORT',
-        'JWT_DEV_SECRET',
-      ]),
+      expect.arrayContaining(['DB_USER', 'DB_PASSWORD', 'JWT_DEV_SECRET']),
     );
     expect(container.PortMappings).toEqual([
       expect.objectContaining({ ContainerPort: 3000 }),
@@ -134,14 +112,6 @@ describe('ApiStack service', () => {
       DeploymentConfiguration: Match.objectLike({
         DeploymentCircuitBreaker: { Enable: true, Rollback: true },
       }),
-    });
-  });
-
-  it('lets only the tasks reach the database on 5432', () => {
-    template.hasResourceProperties('AWS::EC2::SecurityGroupIngress', {
-      IpProtocol: 'tcp',
-      FromPort: 5432,
-      ToPort: 5432,
     });
   });
 
