@@ -1,0 +1,5 @@
+{
+  "app": "TS_NODE_PROJECT=tsconfig.app.json node -r @swc-node/register src/main.ts",
+  "output": "../../dist/apps/infra/cdk.out",
+  "versionReporting": false
+}

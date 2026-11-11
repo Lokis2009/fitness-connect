@@ -1,0 +1,52 @@
+{
+  "name": "infra",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/infra/src",
+  "projectType": "application",
+  "tags": ["scope:infra", "type:infra-app"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml"],
+      "outputs": ["{workspaceRoot}/dist/apps/infra/cdk.out"],
+      "options": {
+        "cwd": "apps/infra",
+        "command": "tsc -p tsconfig.app.json --noEmit"
+      }
+    },
+    "synth": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk synth --quiet"
+      }
+    },
+    "test": {
+      "options": {
+        "passWithNoTests": true
+      }
+    },
+    "diff": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk diff"
+      }
+    },
+    "deploy": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy"
+      }
+    },
+    "bootstrap": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk bootstrap"
+      }
+    }
+  }
+}
