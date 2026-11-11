@@ -107,6 +107,12 @@ describe('ApiStack service', () => {
     });
   });
 
+  it('lets AWS name the service, so a replacement does not clash with the old one', () => {
+    const services = propsOf(template, 'AWS::ECS::Service');
+    expect(services).toHaveLength(1);
+    expect(services[0]?.['ServiceName']).toBeUndefined();
+  });
+
   it('rolls back a deployment that fails its health check', () => {
     template.hasResourceProperties('AWS::ECS::Service', {
       DeploymentConfiguration: Match.objectLike({

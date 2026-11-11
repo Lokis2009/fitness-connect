@@ -107,12 +107,20 @@ describe('BaseStack load balancer access', () => {
 describe('BaseStack secrets', () => {
   it('generates a dev JWT signing secret of at least 32 characters', () => {
     template.hasResourceProperties('AWS::SecretsManager::Secret', {
-      Name: 'fc-dev/jwt-dev-secret',
       GenerateSecretString: Match.objectLike({
         PasswordLength: 48,
         ExcludePunctuation: true,
       }),
     });
+  });
+
+  it('lets AWS name the secrets, so a destroyed environment can be created again', () => {
+    // A deleted secret keeps its name reserved for the recovery window.
+    const secrets = propsOf(template, 'AWS::SecretsManager::Secret');
+    expect(secrets).toHaveLength(2);
+    for (const secret of secrets) {
+      expect(secret['Name']).toBeUndefined();
+    }
   });
 });
 
