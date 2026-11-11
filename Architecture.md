@@ -228,7 +228,10 @@ Related plan: `docs/plans/trainer-web.md` (its Q1 to Q7 map to items 2, 1, 9, 11
 
 Phase 1 (foundation and login) is done: the Nx workspace, the three Angular apps, the NestJS API, Postgres with PostGIS, the OpenAPI contract, and a login page in each app that signs in against the real API (development auth). Playwright runs 9 scenarios per app against the live stack (`pnpm nx e2e e2e`; Playwright starts the API and the apps and uses its own `fitness_connect_e2e` database).
 
+Dev environment code is written (`apps/infra`, `.github/workflows/deploy-dev.yml`, D22 and D23) but not yet deployed; the one-time setup is in `apps/infra/README.md`.
+
 Next:
+0. Run the one-time AWS setup and the first `Deploy dev` run, then fix whatever the first real deployment finds.
 1. Connect Cognito: a real `AuthService` implementation (hosted login, OIDC) and a Cognito JWKS verifier behind the existing JWT verifier abstraction (D7).
 2. Resolve the open questions that block the next features (section 10), payments first.
 3. Implement the walking skeleton: trainer profile, geo search, one scheduled booking end to end.
@@ -243,6 +246,15 @@ Next:
 - **Commit guard.** The hook that enforces commit format and green checks is in the gitignored `.claude/settings.local.json`, so it protects only this machine.
 - **Local setup notes.** Official PostGIS images are amd64 only and run under emulation on Apple Silicon. The `docker` CLI path may need adding to your shell (`/Applications/Docker.app/Contents/Resources/bin`).
 - **Formatting.** Prettier is configured but not applied consistently across the repo.
+
+## 12a. Known follow-ups from the dev environment
+
+- **Never deployed yet.** The stacks are covered by assertion tests and `cdk synth`, and the image was built and started locally, but no AWS resources have been created from this code. Expect the first run to need small fixes.
+- **Public dev login.** Anyone with a dev URL can sign in as a seeded user. Add a WAF IP allow-list on the distributions if that becomes a concern.
+- **TLS.** The API connects to RDS with `sslmode=no-verify` (encrypted, certificate not checked) and CloudFront reaches the ALB over HTTP inside AWS. Bake the RDS CA bundle into the image and add a certificate and HTTPS listener (needs a domain) before staging.
+- **Migration ordering.** Migrate and seed run after the new API version is live, so migrations must be backward compatible for one release.
+- **Dev builds.** Dev serves unoptimised development builds; the Cognito work should add a staging environment that serves production builds.
+- **No Redis.** ElastiCache is added with the first feature that uses Redis.
 
 ## 13. Form controls
 

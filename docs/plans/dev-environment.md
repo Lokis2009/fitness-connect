@@ -37,14 +37,16 @@ Decisions behind it:
 
 AWS CDK in TypeScript, Nx project `infra` (`apps/infra`). Four stacks, each parameterised by an environment config (`dev` now):
 
-| Stack | Contents | Deployed by |
-|-------|----------|-------------|
-| `fc-dev-github` | GitHub OIDC provider (or import of an existing one) and the deploy role | a human, once |
-| `fc-dev-base` | VPC, ECR repository, RDS, secrets, ECS cluster, log group | pipeline |
-| `fc-dev-api` | ALB, task definitions (api, migrate, seed), Fargate service | pipeline, with the image tag |
-| `fc-dev-web` | S3 bucket, CloudFront functions and the three distributions | pipeline |
+| Stack           | Contents                                                                   | Deployed by                  |
+| --------------- | -------------------------------------------------------------------------- | ---------------------------- |
+| `fc-dev-github` | GitHub OIDC provider (or import of an existing one) and the deploy role    | a human, once                |
+| `fc-dev-base`   | VPC, security groups, ECR repository, RDS, secrets, ECS cluster, log group | pipeline                     |
+| `fc-dev-api`    | ALB, task definitions (api, migrate, seed), Fargate service                | pipeline, with the image tag |
+| `fc-dev-web`    | S3 bucket, CloudFront functions and the three distributions                | pipeline                     |
 
-Tests are CDK assertion tests (`Template.fromStack`) run by Jest through Nx.
+All security groups sit in the base stack: CDK places a rule in the stack of the group it belongs to, so groups spread over stacks that reference each other create a dependency cycle. Stacks are account-agnostic (region only) so that `cdk synth` needs no credentials and writes no lookup cache.
+
+Tests are CDK assertion tests (`Template.fromStack`) run by Jest through Nx. `nx build infra` type checks and runs `cdk synth`, so CI catches template errors on pull requests.
 
 ## Pipeline
 
