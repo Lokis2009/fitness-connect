@@ -94,7 +94,6 @@ export class ApiStack extends Stack {
 
     const service = new FargateService(this, 'Service', {
       cluster: base.cluster,
-      serviceName: `${names.taskFamilyPrefix}api`,
       taskDefinition: apiTask,
       desiredCount: 1,
       assignPublicIp: true,

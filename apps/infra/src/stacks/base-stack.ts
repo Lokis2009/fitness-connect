@@ -103,7 +103,6 @@ export class BaseStack extends Stack {
 
     // Punctuation is excluded so the password can sit in a URL without escaping.
     this.databaseSecret = new Secret(this, 'DatabaseSecret', {
-      secretName: `${prefix}/database`,
       generateSecretString: {
         secretStringTemplate: JSON.stringify({ username: DATABASE_USER }),
         generateStringKey: 'password',
@@ -113,7 +112,6 @@ export class BaseStack extends Stack {
     });
 
     this.jwtDevSecret = new Secret(this, 'JwtDevSecret', {
-      secretName: `${prefix}/jwt-dev-secret`,
       generateSecretString: {
         passwordLength: 48,
         excludePunctuation: true,
