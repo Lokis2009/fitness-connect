@@ -37,6 +37,8 @@ A marketplace connecting fitness trainers with clients ("Uber for fitness traine
 | D19 | CI | GitHub Actions running `nx affected` | Decided |
 | D20 | Local dev auth | API issues dev-only JWTs via `POST /v1/dev/login` for seeded users; same JWT guard later validates Cognito tokens. Dev module and the frontend `/dev-login` route never exist in production builds: the API needs an explicit `NODE_ENV` (no default) and mounts the dev module only outside production, and each app's production build replaces `provide-app-auth.ts` and `dev-login-routes.ts` (`fileReplacements`), checked in CI by `pnpm check:prod-bundles`. Until the Cognito implementation exists, production builds use `UnconfiguredAuthService` | Decided |
 | D21 | Local infrastructure | Docker Compose: Postgres with PostGIS, Redis | Decided |
+| D22 | IaC | AWS CDK in TypeScript, Nx project `apps/infra`, tested with CDK assertion tests | Decided |
+| D23 | Dev environment | One shared `dev` environment on AWS, deployed from `main` by GitHub Actions through OIDC. Design and cost choices in `docs/plans/dev-environment.md`. It serves development builds with the dev login until Cognito is connected, so it holds fake data only | Decided |
 
 ## 3. High-level architecture
 
@@ -186,9 +188,9 @@ Angular coding standards (signals, standalone defaults, native control flow, Sig
 - API: ECS Fargate behind an ALB, containerized with Docker, autoscaling on CPU/requests. WebSocket support via ALB with sticky sessions not required when using the Redis adapter.
 - DB: RDS PostgreSQL (Multi-AZ in production). Cache: ElastiCache Redis.
 - Secrets: AWS Secrets Manager / SSM Parameter Store.
-- IaC: Terraform or AWS CDK. **Open**.
-- CI/CD: GitHub Actions with `nx affected` for lint, test, build. **Open** (CI platform not confirmed).
-- Environments: local (Docker Compose with Postgres+PostGIS and Redis), staging, production.
+- IaC: AWS CDK in TypeScript (D22).
+- CI/CD: GitHub Actions. `ci.yml` runs `nx affected` for lint, test, build and e2e; `deploy-dev.yml` deploys `main` to the dev environment (D23).
+- Environments: local (Docker Compose with Postgres+PostGIS and Redis), dev (shared, AWS, see `docs/plans/dev-environment.md`), staging, production. Dev is cost-trimmed (no NAT, no Redis, single-AZ micro database); staging and production follow the diagram above.
 - Observability: structured logs to CloudWatch, metrics and tracing via OpenTelemetry. Error tracking (Sentry proposed).
 
 ## 9. Cross-cutting concerns
@@ -211,7 +213,7 @@ Single list of unresolved decisions. When one is answered, move it to section 2 
 | 3 | Video provider (Daily, Twilio, LiveKit, Chime SDK) | Online sessions | Join button opens a provider-supplied URL |
 | 4 | Maps and geocoding provider | Service area, venue picker, geo search | Venue as text plus coordinates |
 | 5 | ~~ORM~~ | | Resolved: Drizzle (D18) |
-| 6 | IaC tool (Terraform or CDK). CI platform resolved: GitHub Actions (D19) | First deployment | Local only until needed |
+| 6 | ~~IaC tool~~ | | Resolved: AWS CDK (D22); CI is GitHub Actions (D19) |
 | 7 | Launch country (regulation, currency, payment provider availability, VAT) | Payments, privacy rules | Single currency, no tax handling |
 | 8 | Whether venues become first-class partners | `locations` data model | Venue is a simple location entity (D12) |
 | 9 | Trainer verification requirements (documents, background checks) | Onboarding, admin queue | Document upload plus manual admin review |
