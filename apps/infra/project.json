@@ -35,18 +35,39 @@
         "command": "cdk diff"
       }
     },
-    "deploy": {
-      "executor": "nx:run-commands",
-      "options": {
-        "cwd": "apps/infra",
-        "command": "cdk deploy"
-      }
-    },
     "bootstrap": {
       "executor": "nx:run-commands",
       "options": {
         "cwd": "apps/infra",
         "command": "cdk bootstrap"
+      }
+    },
+    "deploy-github": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy fc-dev-github --exclusively"
+      }
+    },
+    "deploy-base": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy fc-dev-base --exclusively --require-approval never --outputs-file ../../dist/apps/infra/outputs-base.json"
+      }
+    },
+    "deploy-api": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy fc-dev-api --exclusively --require-approval never --outputs-file ../../dist/apps/infra/outputs-api.json"
+      }
+    },
+    "deploy-web": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy fc-dev-web --exclusively --require-approval never --outputs-file ../../dist/apps/infra/outputs-web.json"
       }
     }
   }

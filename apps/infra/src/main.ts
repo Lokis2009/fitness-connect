@@ -7,7 +7,8 @@ import { WebStack } from './stacks/web-stack';
 
 const app = new App();
 const config = getEnvConfig(String(app.node.tryGetContext('env') ?? 'dev'));
-const imageTag = String(app.node.tryGetContext('imageTag') ?? 'unset');
+// The pipeline sets IMAGE_TAG to the commit it pushed; stacks that do not deploy the API ignore it.
+const imageTag = process.env['IMAGE_TAG'] ?? 'unset';
 // Region only: with a concrete account too, constructs such as Vpc trigger context lookups, which
 // need credentials and write cdk.context.json. The account comes from the credentials at deploy time.
 const env = { region: config.region };

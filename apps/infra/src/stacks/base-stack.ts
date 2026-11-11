@@ -1,4 +1,10 @@
-import { Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import {
+  CfnOutput,
+  Duration,
+  RemovalPolicy,
+  Stack,
+  type StackProps,
+} from 'aws-cdk-lib';
 import {
   InstanceClass,
   InstanceSize,
@@ -78,6 +84,10 @@ export class BaseStack extends Stack {
       lifecycleRules: [{ maxImageCount: 10 }],
       removalPolicy: RemovalPolicy.DESTROY,
       emptyOnDelete: true,
+    });
+
+    new CfnOutput(this, 'RepositoryUri', {
+      value: this.repository.repositoryUri,
     });
 
     this.cluster = new Cluster(this, 'Cluster', {
