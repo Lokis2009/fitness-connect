@@ -1,0 +1,123 @@
+name: Deploy dev
+
+# Deploys main to the shared dev environment after CI passed on it. Can also be started by hand.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deployment at a time; a newer one waits instead of cancelling a running one half way.
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'eu-central-1' }}
+  # The commit that CI verified, not whatever main points to now.
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  LOG_GROUP: /fc/dev/api
+
+jobs:
+  deploy:
+    name: Deploy to dev
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy the base stack (network, database, registry)
+        run: pnpm nx run infra:deploy-base
+
+      - name: Build the API
+        run: pnpm nx run api:build
+
+      - name: Log in to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the API image
+        run: |
+          repository_uri="$(jq -r '."fc-dev-base".RepositoryUri' dist/apps/infra/outputs-base.json)"
+          docker build -f apps/api/Dockerfile -t "$repository_uri:$DEPLOY_SHA" .
+          docker push "$repository_uri:$DEPLOY_SHA"
+
+      - name: Deploy the API stack
+        run: pnpm nx run infra:deploy-api
+        env:
+          IMAGE_TAG: ${{ env.DEPLOY_SHA }}
+
+      - name: Migrate and seed the database
+        run: |
+          outputs=dist/apps/infra/outputs-api.json
+          output() { jq -r --arg key "$1" '."fc-dev-api"[$key]' "$outputs"; }
+          for family in "$(output MigrateTaskFamily)" "$(output SeedTaskFamily)"; do
+            tools/deploy/run-ecs-task.sh \
+              "$(output ClusterName)" "$family" \
+              "$(output TaskSubnets)" "$(output TaskSecurityGroup)" \
+              "$LOG_GROUP"
+          done
+
+      - name: Build the web apps
+        # The development configuration keeps the dev login, which dev needs until Cognito is connected.
+        run: pnpm nx run-many -t build -p client-web trainer-web admin-web --configuration=development
+
+      - name: Deploy the web stack
+        run: pnpm nx run infra:deploy-web
+
+      - name: Upload the web apps and clear the CDN cache
+        run: |
+          outputs=dist/apps/infra/outputs-web.json
+          output() { jq -r --arg key "$1" '."fc-dev-web"[$key]' "$outputs"; }
+          bucket="$(output BucketName)"
+          aws s3 sync dist/apps/client-web/browser "s3://$bucket/client-web" --delete
+          aws s3 sync dist/apps/trainer-web/browser "s3://$bucket/trainer-web" --delete
+          aws s3 sync dist/apps/admin-web/browser "s3://$bucket/admin-web" --delete
+          for distribution in ClientWebDistributionId TrainerWebDistributionId AdminWebDistributionId; do
+            aws cloudfront create-invalidation --distribution-id "$(output "$distribution")" --paths '/*' >/dev/null
+          done
+
+      - name: Smoke test
+        run: |
+          outputs=dist/apps/infra/outputs-web.json
+          output() { jq -r --arg key "$1" '."fc-dev-web"[$key]' "$outputs"; }
+          check() {
+            # CloudFront can take a moment to serve a fresh upload.
+            for attempt in 1 2 3 4 5 6; do
+              if curl --fail --silent --show-error --output /dev/null "$1"; then
+                echo "ok   $1"
+                return 0
+              fi
+              sleep 10
+            done
+            echo "FAIL $1" >&2
+            return 1
+          }
+          for app in ClientWeb TrainerWeb AdminWeb; do
+            url="$(output "${app}Url")"
+            check "$url/"
+            check "$url/some/client/side/route"
+            check "$url/api/v1/health"
+          done
