@@ -127,6 +127,10 @@ describe('BaseStack registry and cluster', () => {
     });
   });
 
+  it('exports the repository URI for the image push', () => {
+    template.hasOutput('RepositoryUri', {});
+  });
+
   it('creates the ECS cluster', () => {
     template.hasResourceProperties('AWS::ECS::Cluster', {
       ClusterName: 'fc-dev',
