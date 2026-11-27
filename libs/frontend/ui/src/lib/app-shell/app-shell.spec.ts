@@ -27,9 +27,17 @@ class DefaultsHost {}
 
 @Component({
   imports: [FcAppShell, FcPage],
-  template: `<fc-app-shell><fc-page align="top"><p id="content">List</p></fc-page></fc-app-shell>`,
+  template: `
+    <fc-app-shell>
+      @if (showPage()) {
+        <fc-page align="top"><p id="content">List</p></fc-page>
+      }
+    </fc-app-shell>
+  `,
 })
-class PageHost {}
+class PageHost {
+  readonly showPage = signal(true);
+}
 
 describe('FcAppShell', () => {
   async function setup() {
@@ -40,7 +48,7 @@ describe('FcAppShell', () => {
       fixture,
       root,
       header: () => root.querySelector('header') as HTMLElement,
-      main: () => root.querySelector('main') as HTMLElement,
+      main: () => root.querySelector('[data-fc-shell-content]') as HTMLElement,
     };
   }
 
@@ -48,7 +56,8 @@ describe('FcAppShell', () => {
     const { root } = await setup();
 
     expect(root.querySelectorAll('header')).toHaveLength(1);
-    expect(root.querySelectorAll('main')).toHaveLength(1);
+    expect(root.querySelectorAll('[role="main"], main')).toHaveLength(1);
+    expect(root.querySelector('[data-fc-shell-content]')?.getAttribute('role')).toBe('main');
   });
 
   it('keeps a single main landmark when an fc-page is placed inside', async () => {
@@ -56,10 +65,21 @@ describe('FcAppShell', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
 
-    expect(root.querySelectorAll('main')).toHaveLength(1);
-    expect(root.querySelector('main #content')?.textContent).toBe('List');
+    expect(root.querySelectorAll('[role="main"], main')).toHaveLength(1);
+    expect(root.querySelector('fc-page main #content')?.textContent).toBe('List');
     // The shell already fills the viewport; a full-height page inside it would push past the fold.
-    expect((root.querySelector('fc-page > *') as HTMLElement).classList).not.toContain('min-h-screen');
+    expect((root.querySelector('fc-page main') as HTMLElement).classList).not.toContain('min-h-screen');
+  });
+
+  it('becomes the main landmark again when the fc-page inside it goes away', async () => {
+    const fixture = TestBed.createComponent(PageHost);
+    await fixture.whenStable();
+
+    fixture.componentInstance.showPage.set(false);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-fc-shell-content]')?.getAttribute('role')).toBe('main');
   });
 
   it('shows the brand name in the header', async () => {
