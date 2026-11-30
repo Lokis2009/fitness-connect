@@ -79,6 +79,7 @@ Technical decisions: see the Decisions section of [Architecture.md](Architecture
 | trainers | library | scope:api, type:api-lib | `libs/backend/trainers` |
 | auth | library | scope:shared, type:data-access | `libs/frontend/auth` |
 | data-access | library | scope:shared, type:data-access | `libs/frontend/data-access` |
+| feature-client-home | library | scope:client, type:feature | `libs/frontend/feature-client-home` |
 | feature-home | library | scope:shared, type:feature | `libs/frontend/feature-home` |
 | feature-login | library | scope:shared, type:feature | `libs/frontend/feature-login` |
 | feature-trainer-home | library | scope:trainer, type:feature | `libs/frontend/feature-trainer-home` |
