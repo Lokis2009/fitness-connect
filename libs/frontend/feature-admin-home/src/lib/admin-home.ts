@@ -57,14 +57,14 @@ const ROLE_OPTIONS: readonly FcSelectOption[] = [
       <fc-button slot="actions" variant="secondary" (click)="session.signOut()">Sign out</fc-button>
       <fc-stack gap="lg">
         <fc-heading>Users</fc-heading>
-        <fc-form-field label="Role">
-          <fc-select [options]="roleOptions" [(value)]="role" />
-        </fc-form-field>
         @if (forbidden()) {
           <fc-state variant="error" title="Not allowed">
             Your account is not allowed to view users.
           </fc-state>
         } @else {
+          <fc-form-field label="Role">
+            <fc-select [options]="roleOptions" [(value)]="role" />
+          </fc-form-field>
           <fc-table
             label="Users"
             [columns]="columns"
