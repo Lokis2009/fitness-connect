@@ -1,0 +1,10 @@
+{
+  "name": "feature-admin-home",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/frontend/feature-admin-home/src",
+  "prefix": "fc",
+  "projectType": "library",
+  "tags": ["scope:admin", "type:feature"],
+  "// targets": "to see all targets run: nx show project feature-admin-home --web",
+  "targets": {}
+}

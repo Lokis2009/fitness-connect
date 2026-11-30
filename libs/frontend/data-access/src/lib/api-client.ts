@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { InjectionToken, Service, inject } from '@angular/core';
 import { type Observable, catchError, throwError } from 'rxjs';
 import { ApiError } from './api-error';
@@ -8,8 +8,10 @@ import type {
   DevLoginRequest,
   DevLoginResponse,
   HealthStatus,
+  ListUsersQuery,
   SessionList,
   User,
+  UserPage,
 } from './api-types';
 
 /** Base URL of the HTTP API as seen from the browser (the dev proxy maps it). */
@@ -85,6 +87,20 @@ export class ApiClient {
         `${this.#baseUrl}/bookings/${encodeURIComponent(id)}/decline`,
         null,
       ),
+    );
+  }
+
+  /**
+   * `GET /v1/admin/users`: one page of users, newest first. Admins only; errors with status 403
+   * for other roles. Omitted query members use the API defaults (all roles, page 1, 25 per page).
+   */
+  listUsers(query: ListUsersQuery = {}): Observable<UserPage> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) params = params.set(key, value);
+    }
+    return this.#request(
+      this.#http.get<UserPage>(`${this.#baseUrl}/admin/users`, { params }),
     );
   }
 
