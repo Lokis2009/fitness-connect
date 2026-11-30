@@ -61,6 +61,7 @@ Fix blocking and should-fix findings unless the user says to skip one. The workf
 - Rule fixes that are not behaviour (a token instead of a raw color, removing `standalone: true`) can be one `refactor` or `fix` commit.
 - Missing tests for behaviour that already works: one `test(<scope>): ...` commit.
 - One logical fix per commit, scope is the Nx project, stage by name, no `--amend`, no `--no-verify`. If the commit guard blocks a commit, fix the cause.
+- Fix forward with new commits; do not rewrite existing history (rebase, reset, re-commit, squash) unless the user asks. A finding about the history itself, such as a feature and its test landing in one commit, is reported and listed in the PR under "Known issues"; the next work follows the rule. Rewriting commits the user made surprises them, and on a pushed branch it needs a force-push, which the workflow forbids.
 - A rule break that would need the rule weakened to pass (disabling `no-restricted-syntax`, lowering coverage) is never the fix. Add the missing shared component or the missing test instead.
 
 After the fixes, run `run-checks.sh` again. If the fixes were more than small and local, run the review subagent again on the new range too. Loop until no blocking findings remain.
