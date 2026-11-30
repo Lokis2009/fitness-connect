@@ -180,6 +180,13 @@ describe('AdminHome', () => {
     expect(root.querySelector('table')).toBeNull();
   });
 
+  it('hides the role filter on 403, so no known-forbidden request can be sent', async () => {
+    const { root } = await setup(() => throwError(() => problem(403, 'Forbidden')));
+
+    expect(root.querySelector('fc-select')).toBeNull();
+    expect(listUsers).toHaveBeenCalledTimes(1);
+  });
+
   describe('when the session expires', () => {
     it('keeps the user label after the user is cleared', async () => {
       const { root, stable } = await setup(() => of(userPage([])));
