@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { InjectionToken, Service, inject } from '@angular/core';
 import { type Observable, catchError, throwError } from 'rxjs';
 import { ApiError } from './api-error';
@@ -95,8 +95,13 @@ export class ApiClient {
    * for other roles. Omitted query members use the API defaults (all roles, page 1, 25 per page).
    */
   listUsers(query: ListUsersQuery = {}): Observable<UserPage> {
-    void query;
-    throw new Error('not implemented');
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) params = params.set(key, value);
+    }
+    return this.#request(
+      this.#http.get<UserPage>(`${this.#baseUrl}/admin/users`, { params }),
+    );
   }
 
   #request<T>(request: Observable<T>): Observable<T> {
