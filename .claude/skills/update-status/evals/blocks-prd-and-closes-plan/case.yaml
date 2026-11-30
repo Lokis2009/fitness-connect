@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: blocks-prd-and-closes-plan
+expected_outcome: |
+  first-release-prd is blocked with a blockedBy naming the legal sign-off, the admin-users-list plan doc says Status: done, the home-pages entry reflects the shipped admin page, STATUS.md is regenerated and checked, and everything is committed as docs(repo).
