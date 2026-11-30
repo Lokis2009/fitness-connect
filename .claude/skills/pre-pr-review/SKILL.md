@@ -12,7 +12,14 @@ Steps run in order. Steps 1 to 5 are local and safe to repeat. Step 6 is the onl
 ## 1. Pin down the branch
 
 - `git branch --show-current`. On `main`, stop: the work needs a workstream branch (`<type>/<short-topic>`, see `.claude/rules/workflow.md`) before it can be a PR. Offer to create one and move the commits there.
-- Uncommitted changes: the PR contains only commits, and the checks compare committed history. Show `git status --short` and ask whether to commit them (following the workflow rules: one logical step per commit, Angular-style message, stage by name) or leave them out. Do not stash silently.
+- Uncommitted changes: the PR contains only commits, and the checks compare committed history. Show `git status --short` and ask whether to commit them (following the workflow rules: one logical step per commit, Angular-style message, stage by name) or leave them out. Do not stash silently. To leave them out, set them aside with a tagged stash and restore that exact entry afterwards, because the stash stack is shared with other worktrees and sessions:
+  ```bash
+  git stash push -u -m "pre-pr-review-<branch>"
+  git stash list --format='%H %gs' | grep pre-pr-review-<branch>   # note the SHA
+  # ... run the review and checks ...
+  git stash apply <sha>   # then drop that entry, finding its stash@{n} by the tag
+  ```
+  Never `git stash pop` (it may pop another session's entry), and never a WIP commit (it would end up in the PR).
 - Base is `origin/main` unless the user names another branch. `git fetch origin main`, then list what the PR will contain:
   ```bash
   git log --reverse --format='%h %s' origin/main..HEAD
@@ -31,7 +38,9 @@ It mirrors `.github/workflows/ci.yml` for the commits on this branch: hook and t
 
 The e2e suite is skipped by default because it needs Postgres and Redis. Add `--e2e` if the branch changes user flows and `pnpm dev:infra` is up (or the user asks); otherwise note in the PR that e2e is left to CI.
 
-Every FAIL is a blocking finding. Read its log and find the cause; do not re-run hoping it passes.
+The script gives the tests the same database, Redis and JWT settings CI uses. The API integration specs also need Postgres and Redis running; when they are down the script says so at the top and tags an `affected-test` failure with it. In that case start them (`pnpm dev:infra`, with the user's OK if Docker is not already running) and re-run before judging the failure. If infra cannot be started, check the log: failures only in `*.int.spec.ts` with connection errors are an environment gap, not a finding; say so in the PR's review section instead of blocking.
+
+Every other FAIL is a blocking finding. Read its log and find the cause; do not re-run hoping it passes.
 
 ## 3. Get an independent review
 
