@@ -1,8 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
-import { AuthService } from '@fitness-connect/auth';
-import { ApiClient, type User } from '@fitness-connect/data-access';
+import { injectSignOut } from '@fitness-connect/auth';
+import { ApiClient } from '@fitness-connect/data-access';
 import {
   FcAlert,
   FcButton,
@@ -40,27 +39,19 @@ type SessionCheck = 'loading' | 'confirmed' | 'failed';
               <fc-text variant="muted">{{ summary() }}</fc-text>
             }
           }
-          <fc-button variant="secondary" (click)="signOut()">Sign out</fc-button>
+          <fc-button variant="secondary" (click)="session.signOut()">Sign out</fc-button>
         </fc-stack>
       </fc-card>
     </fc-page>
   `,
 })
 export class SignedInHome {
-  private readonly auth = inject(AuthService);
   private readonly api = inject(ApiClient);
-  private readonly router = inject(Router);
 
   protected readonly check = signal<SessionCheck>('loading');
-  /**
-   * The user captured when sign-out starts. Sign out clears the auth user before navigation to
-   * `/login` finishes, so the page keeps showing this user instead of an empty greeting.
-   */
-  private readonly signingOutUser = signal<User | null>(null);
-  private signingOut = false;
-  private readonly shownUser = computed(
-    () => this.signingOutUser() ?? this.auth.user(),
-  );
+  /** Keeps the user that signed out while navigation to `/login` is pending. */
+  protected readonly session = injectSignOut();
+  private readonly shownUser = this.session.user;
   protected readonly displayName = computed(
     () => this.shownUser()?.displayName ?? '',
   );
@@ -77,26 +68,5 @@ export class SignedInHome {
         next: () => this.check.set('confirmed'),
         error: () => this.check.set('failed'),
       });
-  }
-
-  protected async signOut(): Promise<void> {
-    // A repeated click would start a second navigation that cancels the first.
-    if (this.signingOut) {
-      return;
-    }
-    this.signingOut = true;
-    this.signingOutUser.set(this.auth.user());
-    this.auth.signOut();
-    let navigated = false;
-    try {
-      navigated = await this.router.navigateByUrl('/login');
-    } finally {
-      // The page stays when navigation fails, so stop showing the old user. A navigation that
-      // was cancelled by a newer one (such as the 401 redirect) is still leaving the page.
-      if (!navigated && !this.router.currentNavigation()) {
-        this.signingOutUser.set(null);
-        this.signingOut = false;
-      }
-    }
   }
 }
