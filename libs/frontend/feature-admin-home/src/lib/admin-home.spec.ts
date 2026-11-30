@@ -43,7 +43,8 @@ describe('AdminHome', () => {
   const signOut = vi.fn(() => user.set(null));
   let listUsers: ReturnType<typeof vi.fn<(query?: ListUsersQuery) => Observable<UserPage>>>;
 
-  async function setup(response: () => Observable<UserPage>) {
+  /** `settle: false` renders without waiting, for a request that has not answered yet. */
+  async function setup(response: () => Observable<UserPage>, { settle = true } = {}) {
     listUsers = vi.fn(response);
     TestBed.configureTestingModule({
       providers: [
@@ -61,7 +62,11 @@ describe('AdminHome', () => {
       ],
     });
     const fixture = TestBed.createComponent(AdminHome);
-    await fixture.whenStable();
+    if (settle) {
+      await fixture.whenStable();
+    } else {
+      fixture.detectChanges();
+    }
     const root = fixture.nativeElement as HTMLElement;
     const stable = () => fixture.whenStable();
     return {
@@ -128,7 +133,7 @@ describe('AdminHome', () => {
 
   it('shows a loading state until the users arrive', async () => {
     const response = new Subject<UserPage>();
-    const { text, stable, cells } = await setup(() => response);
+    const { text, stable, cells } = await setup(() => response, { settle: false });
 
     expect(text()).toContain('Loading users…');
 

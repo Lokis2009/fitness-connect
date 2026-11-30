@@ -75,7 +75,7 @@ describe('appRoutes', () => {
 
     expect(router.url).toBe('/');
     const root = harness.routeNativeElement as HTMLElement;
-    expect(root.querySelector('fc-admin-home')).not.toBeNull();
+    expect(root.tagName.toLowerCase()).toBe('fc-admin-home');
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Users');
   });
 
