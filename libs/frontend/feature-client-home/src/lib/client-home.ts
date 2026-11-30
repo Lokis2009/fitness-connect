@@ -1,8 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
-import { AuthService } from '@fitness-connect/auth';
-import { ApiClient, type User } from '@fitness-connect/data-access';
+import { injectSignOutFlow } from '@fitness-connect/auth';
+import { ApiClient, ApiError } from '@fitness-connect/data-access';
 import {
   FcAppShell,
   FcButton,
@@ -11,8 +10,9 @@ import {
   FcState,
   FcText,
 } from '@fitness-connect/ui';
+import { catchError, map, of, startWith, Subject, switchMap } from 'rxjs';
 
-type SessionCheck = 'loading' | 'confirmed' | 'failed';
+type SessionCheck = 'loading' | 'confirmed' | 'failed' | 'expired';
 
 /**
  * Client home: the signed-in landing page of client-web. Greets the client, confirms the session
@@ -30,9 +30,13 @@ type SessionCheck = 'loading' | 'confirmed' | 'failed';
           @case ('loading') {
             <fc-state variant="info">Loading your account…</fc-state>
           }
+          @case ('expired') {
+            <fc-state variant="info">Your session has ended. Taking you to sign in…</fc-state>
+          }
           @case ('failed') {
             <fc-state variant="error" title="Session not confirmed">
               We could not confirm your session. Please try again later.
+              <fc-button fcStateAction variant="secondary" (click)="retry()">Try again</fc-button>
             </fc-state>
           }
           @default {
@@ -47,53 +51,46 @@ type SessionCheck = 'loading' | 'confirmed' | 'failed';
   `,
 })
 export class ClientHome {
-  private readonly auth = inject(AuthService);
   private readonly api = inject(ApiClient);
-  private readonly router = inject(Router);
+  private readonly signOutFlow = injectSignOutFlow();
+  private readonly checks = new Subject<void>();
 
   protected readonly check = signal<SessionCheck>('loading');
-  /**
-   * The user captured when sign-out starts. Sign out clears the auth user before navigation to
-   * `/login` finishes, so the page keeps showing this user instead of an empty greeting.
-   */
-  private readonly signingOutUser = signal<User | null>(null);
-  private signingOut = false;
-  private readonly shownUser = computed(
-    () => this.signingOutUser() ?? this.auth.user(),
-  );
   protected readonly displayName = computed(
-    () => this.shownUser()?.displayName ?? '',
+    () => this.signOutFlow.user()?.displayName ?? '',
   );
-  protected readonly email = computed(() => this.shownUser()?.email ?? '');
+  protected readonly email = computed(
+    () => this.signOutFlow.user()?.email ?? '',
+  );
 
   constructor() {
-    this.api
-      .getMe()
-      .pipe(takeUntilDestroyed())
-      .subscribe({
-        next: () => this.check.set('confirmed'),
-        error: () => this.check.set('failed'),
-      });
+    this.checks
+      .pipe(
+        startWith(undefined),
+        switchMap(() =>
+          this.api.getMe().pipe(
+            map((): SessionCheck => 'confirmed'),
+            // A 401 means the session expired: the auth interceptor signs out and goes to /login.
+            catchError((error: unknown) =>
+              of<SessionCheck>(
+                error instanceof ApiError && error.status === 401
+                  ? 'expired'
+                  : 'failed',
+              ),
+            ),
+            startWith<SessionCheck>('loading'),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((state) => this.check.set(state));
   }
 
-  protected async signOut(): Promise<void> {
-    // A repeated click would start a second navigation that cancels the first.
-    if (this.signingOut) {
-      return;
-    }
-    this.signingOut = true;
-    this.signingOutUser.set(this.auth.user());
-    this.auth.signOut();
-    let navigated = false;
-    try {
-      navigated = await this.router.navigateByUrl('/login');
-    } finally {
-      // The page stays when navigation fails, so stop showing the old user. A navigation that
-      // was cancelled by a newer one (such as the 401 redirect) is still leaving the page.
-      if (!navigated && !this.router.currentNavigation()) {
-        this.signingOutUser.set(null);
-        this.signingOut = false;
-      }
-    }
+  protected retry(): void {
+    this.checks.next();
+  }
+
+  protected signOut(): void {
+    void this.signOutFlow.signOut();
   }
 }

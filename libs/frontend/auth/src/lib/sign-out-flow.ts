@@ -30,6 +30,8 @@ export function injectSignOutFlow(): SignOutFlow {
     source: auth.user,
     computation: (current, previous) => current ?? previous?.value ?? null,
   });
+  // Capture the current user now, in case the session ends before the page first reads `user`.
+  lastUser();
   const signingOut = signal(false);
 
   const user = computed(() => {
