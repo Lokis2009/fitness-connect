@@ -8,8 +8,10 @@ import type {
   DevLoginRequest,
   DevLoginResponse,
   HealthStatus,
+  ListUsersQuery,
   SessionList,
   User,
+  UserPage,
 } from './api-types';
 
 /** Base URL of the HTTP API as seen from the browser (the dev proxy maps it). */
@@ -86,6 +88,15 @@ export class ApiClient {
         null,
       ),
     );
+  }
+
+  /**
+   * `GET /v1/admin/users`: one page of users, newest first. Admins only; errors with status 403
+   * for other roles. Omitted query members use the API defaults (all roles, page 1, 25 per page).
+   */
+  listUsers(query: ListUsersQuery = {}): Observable<UserPage> {
+    void query;
+    throw new Error('not implemented');
   }
 
   #request<T>(request: Observable<T>): Observable<T> {

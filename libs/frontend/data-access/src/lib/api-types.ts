@@ -1,4 +1,4 @@
-import type { components } from '@fitness-connect/api-contract';
+import type { components, operations } from '@fitness-connect/api-contract';
 
 type Schemas = components['schemas'];
 
@@ -26,3 +26,9 @@ export type Session = Schemas['Session'];
 export type SessionList = Schemas['SessionList'];
 /** The result of accepting or declining a booking. */
 export type Booking = Schemas['Booking'];
+/** A user as listed by `GET /v1/admin/users`. */
+export type AdminUser = Schemas['AdminUser'];
+/** Response body of `GET /v1/admin/users`: one page of users. */
+export type UserPage = Schemas['UserPage'];
+/** Query of `GET /v1/admin/users`. All members are optional. */
+export type ListUsersQuery = NonNullable<operations['listUsers']['parameters']['query']>;
