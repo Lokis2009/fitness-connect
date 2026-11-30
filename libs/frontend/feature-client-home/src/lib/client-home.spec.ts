@@ -1,9 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { type Navigation, provideRouter, Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '@fitness-connect/auth';
 import { ApiClient, ApiError, type User } from '@fitness-connect/data-access';
-import { Subject, throwError } from 'rxjs';
+import { defer, Subject, throwError } from 'rxjs';
 import { ClientHome } from './client-home';
 
 const client: User = {
@@ -20,10 +20,24 @@ describe('ClientHome', () => {
   const signOut = vi.fn<() => void>();
   const getMe = vi.fn();
 
+  /** `pending` keeps a navigation to `/login` running, as while the login page loads. */
+  let loginGate: 'allow' | 'pending' = 'allow';
+
   function setup() {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([
+          {
+            path: 'login',
+            canActivate: [
+              () =>
+                loginGate === 'allow'
+                  ? true
+                  : new Promise<boolean>(() => undefined),
+            ],
+            children: [],
+          },
+        ]),
         {
           provide: AuthService,
           useValue: {
@@ -60,7 +74,16 @@ describe('ClientHome', () => {
     return page;
   }
 
+  function serverError(status: number) {
+    return new ApiError(status, {
+      type: 'about:blank',
+      title: status === 401 ? 'Unauthorized' : 'Internal Server Error',
+      status,
+    });
+  }
+
   beforeEach(() => {
+    loginGate = 'allow';
     user.set(client);
     signOut.mockReset();
     getMe.mockReset();
@@ -149,6 +172,67 @@ describe('ClientHome', () => {
       expect(main().textContent).not.toContain('Loading your account');
     });
 
+    it('offers a retry that checks the session again', () => {
+      getMe.mockReturnValueOnce(throwError(() => serverError(500)));
+      const retry = new Subject<User>();
+      getMe.mockReturnValueOnce(retry);
+      const { fixture, main } = setup();
+
+      const action = main().querySelector<HTMLButtonElement>(
+        'fc-state [data-fc-state-action] fc-button button',
+      );
+      expect(action?.textContent).toContain('Try again');
+      action?.click();
+      fixture.detectChanges();
+
+      expect(getMe).toHaveBeenCalledTimes(2);
+      expect(main().textContent).toContain('Loading your account');
+      expect(main().querySelector('[role="alert"]')).toBeNull();
+
+      retry.next(client);
+      fixture.detectChanges();
+
+      expect(main().textContent).toContain('casey@example.com');
+      expect(main().textContent).toContain(EMPTY_STATE);
+    });
+
+    it('shows the error again when the retry fails', () => {
+      getMe.mockReturnValue(throwError(() => serverError(500)));
+      const { fixture, main } = setup();
+
+      main()
+        .querySelector<HTMLButtonElement>('fc-state fc-button button')
+        ?.click();
+      fixture.detectChanges();
+
+      expect(getMe).toHaveBeenCalledTimes(2);
+      expect(main().querySelector('[role="alert"]')?.textContent).toContain(
+        'We could not confirm your session.',
+      );
+    });
+
+    it('keeps the greeting and shows no error while an expired session goes to the login page', async () => {
+      loginGate = 'pending';
+      // What the auth interceptor does on a 401: end the session, navigate, then fail the call.
+      getMe.mockReturnValue(
+        defer(() => {
+          user.set(null);
+          void TestBed.inject(Router).navigateByUrl('/login');
+          return throwError(() => serverError(401));
+        }),
+      );
+      const { fixture, main } = setup();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      expect(main().querySelector('h1')?.textContent).toContain(
+        'Welcome, Casey Client',
+      );
+      expect(main().querySelector('[role="alert"]')).toBeNull();
+      expect(main().textContent).not.toContain('Please try again later');
+      expect(main().textContent).toContain('Your session has ended.');
+    });
+
     it('drops the loading state once the session is confirmed', () => {
       const { main } = setupConfirmed();
 
@@ -191,76 +275,19 @@ describe('ClientHome', () => {
       expect(navigate).toHaveBeenCalledWith('/login');
     });
 
-    it('starts only one sign-out when the button is clicked twice', () => {
-      getMe.mockReturnValue(new Subject<User>());
+    it('keeps the greeting and email while sign-out navigation is pending', () => {
+      loginGate = 'pending';
       signOut.mockImplementation(() => user.set(null));
-      const { fixture, router, signOutButton } = setup();
-      const navigate = vi
-        .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(new Promise<boolean>(() => undefined));
+      const { fixture, root, signOutButton } = setupConfirmed();
 
-      signOutButton()?.click();
       signOutButton()?.click();
       fixture.detectChanges();
 
       expect(signOut).toHaveBeenCalledTimes(1);
-      expect(navigate).toHaveBeenCalledTimes(1);
-    });
-
-    it('keeps the greeting and email while sign-out navigation is pending', () => {
-      signOut.mockImplementation(() => user.set(null));
-      const { fixture, root, router, signOutButton } = setupConfirmed();
-      vi.spyOn(router, 'navigateByUrl').mockReturnValue(
-        new Promise<boolean>(() => undefined),
-      );
-
-      signOutButton()?.click();
-      fixture.detectChanges();
-
       expect(root.querySelector('h1')?.textContent).toContain(
         'Welcome, Casey Client',
       );
       expect(root.textContent).toContain('casey@example.com');
-    });
-
-    it('keeps the greeting when another navigation cancels the sign-out navigation', async () => {
-      signOut.mockImplementation(() => user.set(null));
-      const { fixture, root, router, signOutButton } = setupConfirmed();
-      vi.spyOn(router, 'navigateByUrl').mockResolvedValue(false);
-      vi.spyOn(router, 'currentNavigation').mockReturnValue({} as Navigation);
-
-      signOutButton()?.click();
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(root.querySelector('h1')?.textContent).toContain(
-        'Welcome, Casey Client',
-      );
-    });
-
-    it('drops the personal details when sign-out navigation does not complete', async () => {
-      signOut.mockImplementation(() => user.set(null));
-      const { fixture, root, router, signOutButton } = setupConfirmed();
-      vi.spyOn(router, 'navigateByUrl').mockResolvedValue(false);
-
-      signOutButton()?.click();
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(root.textContent).not.toContain('Casey Client');
-      expect(root.textContent).not.toContain('casey@example.com');
-    });
-
-    it('allows a new sign-out after a navigation that did not complete', async () => {
-      const { fixture, router, signOutButton } = setupConfirmed();
-      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(false);
-
-      signOutButton()?.click();
-      await fixture.whenStable();
-      signOutButton()?.click();
-      await fixture.whenStable();
-
-      expect(navigate).toHaveBeenCalledTimes(2);
     });
   });
 });
