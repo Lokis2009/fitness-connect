@@ -180,6 +180,26 @@ describe('AdminHome', () => {
     expect(root.querySelector('table')).toBeNull();
   });
 
+  describe('when the session expires', () => {
+    it('keeps the user label after the user is cleared', async () => {
+      const { root, stable } = await setup(() => of(userPage([])));
+
+      user.set(null);
+      await stable();
+
+      expect(root.querySelector('[data-fc-user]')?.textContent).toContain('Ada Admin');
+    });
+
+    it('shows no load error or retry on a 401', async () => {
+      const { text, buttonNamed } = await setup(() =>
+        throwError(() => problem(401, 'Unauthorized')),
+      );
+
+      expect(text()).not.toContain('We could not load the users.');
+      expect(buttonNamed('Try again')).toBeUndefined();
+    });
+  });
+
   it('offers All, Clients, Trainers and Admins as role filters', async () => {
     const { root } = await setup(() => of(userPage([])));
 
