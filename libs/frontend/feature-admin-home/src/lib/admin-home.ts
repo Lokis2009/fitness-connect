@@ -1,8 +1,7 @@
 import { formatDate } from '@angular/common';
 import { Component, LOCALE_ID, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
-import { AuthService, type User } from '@fitness-connect/auth';
+import { injectSignOut } from '@fitness-connect/auth';
 import { ApiClient, ApiError, type AdminUser, type Role } from '@fitness-connect/data-access';
 import {
   FcAppShell,
@@ -55,7 +54,7 @@ const ROLE_OPTIONS: readonly FcSelectOption[] = [
   ],
   template: `
     <fc-app-shell [userLabel]="userLabel()">
-      <fc-button slot="actions" variant="secondary" (click)="signOut()">Sign out</fc-button>
+      <fc-button slot="actions" variant="secondary" (click)="session.signOut()">Sign out</fc-button>
       <fc-stack gap="lg">
         <fc-heading>Users</fc-heading>
         <fc-form-field label="Role">
@@ -86,9 +85,7 @@ const ROLE_OPTIONS: readonly FcSelectOption[] = [
   `,
 })
 export class AdminHome {
-  private readonly auth = inject(AuthService);
   private readonly api = inject(ApiClient);
-  private readonly router = inject(Router);
   private readonly locale = inject(LOCALE_ID);
 
   protected readonly roleOptions = ROLE_OPTIONS;
@@ -137,42 +134,7 @@ export class AdminHome {
   ];
   protected readonly rowKey = (user: AdminUser) => user.id;
 
-  /**
-   * The user captured when sign-out starts. Sign out clears the auth user before navigation to
-   * `/login` finishes, so the shell keeps showing this user instead of an empty label.
-   */
-  private readonly signingOutUser = signal<User | null>(null);
-  private signingOut = false;
-  /**
-   * The last signed-in user. When the session expires the auth interceptor clears the user before
-   * its redirect to `/login` finishes, so the shell keeps this user instead of an empty label.
-   */
-  private readonly lastUser = linkedSignal<User | null, User | null>({
-    source: this.auth.user,
-    computation: (current, previous) => current ?? previous?.value ?? null,
-  });
-  protected readonly userLabel = computed(
-    () => (this.signingOutUser() ?? this.lastUser())?.displayName ?? '',
-  );
-
-  protected async signOut(): Promise<void> {
-    // A repeated click would start a second navigation that cancels the first.
-    if (this.signingOut) {
-      return;
-    }
-    this.signingOut = true;
-    this.signingOutUser.set(this.auth.user());
-    this.auth.signOut();
-    let navigated = false;
-    try {
-      navigated = await this.router.navigateByUrl('/login');
-    } finally {
-      // The page stays when navigation fails, so stop showing the old user. A navigation that
-      // was cancelled by a newer one (such as the 401 redirect) is still leaving the page.
-      if (!navigated && !this.router.currentNavigation()) {
-        this.signingOutUser.set(null);
-        this.signingOut = false;
-      }
-    }
-  }
+  /** Keeps the last user while sign-out or an expired session (401 redirect) leaves for /login. */
+  protected readonly session = injectSignOut({ keepLastUser: true });
+  protected readonly userLabel = computed(() => this.session.user()?.displayName ?? '');
 }
