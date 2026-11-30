@@ -48,7 +48,10 @@
         "./libs/frontend/feature-trainer-setup/src/index.ts"
       ],
       "@fitness-connect/venue-time": ["./libs/shared/venue-time/src/index.ts"],
-      "@fitness-connect/admin": ["./libs/backend/admin/src/index.ts"]
+      "@fitness-connect/admin": ["./libs/backend/admin/src/index.ts"],
+      "@fitness-connect/feature-client-home": [
+        "./libs/frontend/feature-client-home/src/index.ts"
+      ]
     }
   },
   "exclude": ["node_modules", "tmp"]
