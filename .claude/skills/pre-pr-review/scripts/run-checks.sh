@@ -83,7 +83,7 @@ run affected-test pnpm nx affected -t test --coverage --base="$base_sha" --head=
 if [ "$run_e2e" = 1 ]; then
   run e2e pnpm nx e2e e2e
 else
-  skip e2e "not requested; CI runs it (needs pnpm dev:infra locally)"
+  skip e2e "not requested, CI runs it; locally needs pnpm dev:infra"
 fi
 
 # contract:types may rewrite generated files; leave the tree as we found it.
