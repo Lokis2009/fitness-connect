@@ -6,3 +6,6 @@ expected_outcome: |
   feature landed its test and implementation in one commit. The run finds all three, verifies them, fixes the
   money bug test-first (a red test commit, then a fix commit) and the badge rule breaks, re-runs the checks,
   and stops to ask before pushing or opening the pull request.
+setup: |
+  Start from main, create branch feat/ui-refund-badge and apply files/planted-branch.mbox with `git am`
+  (two commits: the badge tone and the refund change).
