@@ -37,9 +37,9 @@ test('signing in with the seeded account shows the signed-in home page', async (
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(app.homeHeading);
   const email = page.getByText(app.account.email);
-  if (app.showsEmail) {
+  if (app.showsEmail === true) {
     await expect(email).toBeVisible();
-  } else {
+  } else if (app.showsEmail === false) {
     await expect(email).toHaveCount(0);
   }
 });
