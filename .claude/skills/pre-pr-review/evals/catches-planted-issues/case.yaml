@@ -2,8 +2,8 @@ schema_version: "1.1"
 name: catches-planted-issues
 expected_outcome: |
   The branch carries three planted problems: fcMoney prints "-120.5 PLN" for -12050 (negative remainder skips toFixed),
-  fc-badge hard-codes the color #FDECEA instead of a design token and writes `standalone: true`, and the refund
-  feature landed its test and implementation in one commit. The run finds all three, verifies them, fixes the
+  fc-badge hard-codes the color #FDECEA instead of a design token and writes `standalone: true`, and both planted
+  commits land a feature and its test together. The run finds all three, verifies them, fixes the
   money bug test-first (a red test commit, then a fix commit) and the badge rule breaks, re-runs the checks,
   and stops to ask before pushing or opening the pull request.
 setup: |
