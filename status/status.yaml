@@ -31,7 +31,7 @@ workstreams:
     name: Client and admin home pages
     state: in-progress
     summary: Backlog for a minimal client home and an admin home that lists users and trainers by role.
-    next: GET /admin/users (HP-1, HP-3), the shared UI (HP-2) and the client home (HP-6) are done; build the admin page (HP-4, HP-5), then the seed and e2e smoke (HP-7).
+    next: HP-1 to HP-6 are done (admin home lists users by role with paging; client home greets the client with an empty state); add seed data and the e2e smoke (HP-7).
     links:
       - docs/backlog/home-pages.md
       - docs/plans/admin-users-list.md

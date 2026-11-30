@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { injectSignOutFlow } from '@fitness-connect/auth';
+import { injectSignOut } from '@fitness-connect/auth';
 import { ApiClient, ApiError } from '@fitness-connect/data-access';
 import {
   FcAppShell,
@@ -52,7 +52,11 @@ type SessionCheck = 'loading' | 'confirmed' | 'failed' | 'expired';
 })
 export class ClientHome {
   private readonly api = inject(ApiClient);
-  private readonly signOutFlow = injectSignOutFlow();
+  /**
+   * Keeps the last user after the session ends, so an expired session (the auth interceptor signs
+   * out on a 401 and redirects to /login) does not flash an empty greeting.
+   */
+  private readonly signOutFlow = injectSignOut({ keepLastUser: true });
   private readonly checks = new Subject<void>();
 
   protected readonly check = signal<SessionCheck>('loading');

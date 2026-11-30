@@ -252,14 +252,16 @@ describe('ClientHome', () => {
     });
   });
 
-  it('shows no personal details once the user is gone', () => {
-    const { fixture, root } = setupConfirmed();
+  it('keeps the last user when the session ends outside sign out', () => {
+    const { fixture, main } = setupConfirmed();
 
+    // The auth interceptor ends an expired session before its redirect to /login finishes.
     user.set(null);
     fixture.detectChanges();
 
-    expect(root.textContent).not.toContain('Casey');
-    expect(root.textContent).not.toContain('casey@example.com');
+    expect(main().querySelector('h1')?.textContent).toContain(
+      'Welcome, Casey Client',
+    );
   });
 
   describe('sign out', () => {
@@ -273,6 +275,19 @@ describe('ClientHome', () => {
 
       expect(signOut).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledWith('/login');
+    });
+
+    it('drops the personal details when the sign-out navigation does not complete', async () => {
+      signOut.mockImplementation(() => user.set(null));
+      const { fixture, root, router, signOutButton } = setupConfirmed();
+      vi.spyOn(router, 'navigateByUrl').mockResolvedValue(false);
+
+      signOutButton()?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(root.textContent).not.toContain('Casey Client');
+      expect(root.textContent).not.toContain('casey@example.com');
     });
 
     it('keeps the greeting and email while sign-out navigation is pending', () => {

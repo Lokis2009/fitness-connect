@@ -35,7 +35,10 @@ describe('appRoutes', () => {
         },
         {
           provide: ApiClient,
-          useValue: { getMe: () => of(userWithRole('admin')) },
+          useValue: {
+            getMe: () => of(userWithRole('admin')),
+            listUsers: () => of({ items: [], total: 0, page: 1, pageSize: 25 }),
+          },
         },
       ],
     });
@@ -65,14 +68,15 @@ describe('appRoutes', () => {
     expect(router.url).toBe('/login?returnUrl=%2F');
   });
 
-  it('shows the home page to an admin', async () => {
+  it('shows the admin home page with the users list to an admin', async () => {
     user.set(userWithRole('admin'));
 
     const { harness, router } = await setup('/');
 
     expect(router.url).toBe('/');
     const root = harness.routeNativeElement as HTMLElement;
-    expect(root.querySelector('h1')?.textContent).toContain('Test admin');
+    expect(root.tagName.toLowerCase()).toBe('fc-admin-home');
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Users');
   });
 
   it('renders the sign in landing page at /login', async () => {

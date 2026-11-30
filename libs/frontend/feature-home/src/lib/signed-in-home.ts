@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { injectSignOutFlow } from '@fitness-connect/auth';
+import { injectSignOut } from '@fitness-connect/auth';
 import { ApiClient } from '@fitness-connect/data-access';
 import {
   FcAlert,
@@ -39,7 +39,7 @@ type SessionCheck = 'loading' | 'confirmed' | 'failed';
               <fc-text variant="muted">{{ summary() }}</fc-text>
             }
           }
-          <fc-button variant="secondary" (click)="signOut()">Sign out</fc-button>
+          <fc-button variant="secondary" (click)="session.signOut()">Sign out</fc-button>
         </fc-stack>
       </fc-card>
     </fc-page>
@@ -47,14 +47,16 @@ type SessionCheck = 'loading' | 'confirmed' | 'failed';
 })
 export class SignedInHome {
   private readonly api = inject(ApiClient);
-  private readonly signOutFlow = injectSignOutFlow();
 
   protected readonly check = signal<SessionCheck>('loading');
+  /** Keeps the user that signed out while navigation to `/login` is pending. */
+  protected readonly session = injectSignOut();
+  private readonly shownUser = this.session.user;
   protected readonly displayName = computed(
-    () => this.signOutFlow.user()?.displayName ?? '',
+    () => this.shownUser()?.displayName ?? '',
   );
   protected readonly summary = computed(() => {
-    const user = this.signOutFlow.user();
+    const user = this.shownUser();
     return user ? `${user.email} · ${user.role}` : '';
   });
 
@@ -66,9 +68,5 @@ export class SignedInHome {
         next: () => this.check.set('confirmed'),
         error: () => this.check.set('failed'),
       });
-  }
-
-  protected signOut(): void {
-    void this.signOutFlow.signOut();
   }
 }
