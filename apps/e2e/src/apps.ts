@@ -46,7 +46,7 @@ export const APPS: readonly AppUnderTest[] = [
     port: 4202,
     role: 'admin',
     landingTitle: 'Admin sign in',
-    homeHeading: `Welcome, ${ADMIN.displayName}`,
+    homeHeading: 'Users',
     showsEmail: true,
     account: ADMIN,
     otherRoleAccount: CLIENT,
