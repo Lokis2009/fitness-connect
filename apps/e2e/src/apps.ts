@@ -4,8 +4,12 @@ export interface AppUnderTest {
   role: 'client' | 'trainer' | 'admin';
   landingTitle: string;
   homeHeading: string;
-  /** Whether the signed-in home shows the account email. The trainer home shows neither name nor email. */
-  showsEmail: boolean;
+  /**
+   * Whether the signed-in home shows the account email. The trainer home shows neither name nor
+   * email. Left out when the page cannot promise either: the admin home shows the email only if
+   * the admin's own row is on the first page of the users table (covered by the admin e2e, HP-7).
+   */
+  showsEmail?: boolean;
   account: { email: string; displayName: string };
   otherRoleAccount: { email: string };
   /** A trainer an admin has not approved yet. Only the trainer app has one. */
@@ -47,7 +51,6 @@ export const APPS: readonly AppUnderTest[] = [
     role: 'admin',
     landingTitle: 'Admin sign in',
     homeHeading: 'Users',
-    showsEmail: true,
     account: ADMIN,
     otherRoleAccount: CLIENT,
   },
