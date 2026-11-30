@@ -108,12 +108,20 @@ export class AdminHome {
     source: () => (this.users.hasValue() ? this.users.value().total : undefined),
     computation: (total, previous) => total ?? previous?.value ?? 0,
   });
-  protected readonly forbidden = computed(() => {
+  private readonly errorStatus = computed(() => {
     const error = this.users.error();
-    return error instanceof ApiError && error.status === 403;
+    return error instanceof ApiError ? error.status : undefined;
   });
+  protected readonly forbidden = computed(() => this.errorStatus() === 403);
+  /**
+   * A 401 means the session expired: the auth interceptor signs out and redirects to `/login`, so
+   * it is not shown as a retryable error.
+   */
+  private readonly sessionEnded = computed(() => this.errorStatus() === 401);
   protected readonly errorMessage = computed(() =>
-    this.users.error() ? 'We could not load the users. Please try again.' : '',
+    this.users.error() && !this.sessionEnded()
+      ? 'We could not load the users. Please try again.'
+      : '',
   );
   protected readonly showPagination = computed(() => this.total() > 0 && !this.users.error());
 
@@ -135,8 +143,16 @@ export class AdminHome {
    */
   private readonly signingOutUser = signal<User | null>(null);
   private signingOut = false;
+  /**
+   * The last signed-in user. When the session expires the auth interceptor clears the user before
+   * its redirect to `/login` finishes, so the shell keeps this user instead of an empty label.
+   */
+  private readonly lastUser = linkedSignal<User | null, User | null>({
+    source: this.auth.user,
+    computation: (current, previous) => current ?? previous?.value ?? null,
+  });
   protected readonly userLabel = computed(
-    () => (this.signingOutUser() ?? this.auth.user())?.displayName ?? '',
+    () => (this.signingOutUser() ?? this.lastUser())?.displayName ?? '',
   );
 
   protected async signOut(): Promise<void> {
