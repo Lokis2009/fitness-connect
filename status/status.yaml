@@ -31,7 +31,7 @@ workstreams:
     name: Client and admin home pages
     state: in-progress
     summary: Backlog for a minimal client home and an admin home that lists users and trainers by role.
-    next: Review and merge open PRs #18 (admin home) and #19 (client home), then finish the admin users contract and API (HP-1, HP-3).
+    next: "Review and merge open PRs #18 (admin home) and #19 (client home), then finish the admin users contract and API (HP-1, HP-3)."
     links:
       - docs/backlog/home-pages.md
       - docs/plans/admin-users-list.md
