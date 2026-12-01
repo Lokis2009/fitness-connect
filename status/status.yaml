@@ -31,7 +31,7 @@ workstreams:
     name: Client and admin home pages
     state: in-progress
     summary: Backlog for a minimal client home and an admin home that lists users and trainers by role.
-    next: Rebase the shared UI components (HP-2) onto main, and build the admin users contract and API (HP-1, HP-3) in parallel.
+    next: Review and merge open PRs #18 (admin home) and #19 (client home), then finish the admin users contract and API (HP-1, HP-3).
     links:
       - docs/backlog/home-pages.md
       - docs/plans/admin-users-list.md
@@ -56,8 +56,9 @@ workstreams:
   - id: trainer-home
     name: Trainer home screen
     state: in-progress
-    summary: The approved trainer's home (pending booking requests and today's and tomorrow's sessions) and the read-only /setup page are implemented on feat/trainer-home, from the contract to the e2e tests.
-    next: Open the pull request, confirm the 960 px desktop column width with the design owner, and run the manual browser check.
+    state: done
+    summary: The approved trainer's home (pending booking requests and today's and tomorrow's sessions) and the read-only /setup page are merged to main, from the contract to the e2e tests.
+    next: Confirm the 960 px desktop column width with the design owner and run the manual browser check.
     links:
       - docs/designs/trainer-home.md
 
@@ -80,7 +81,7 @@ workstreams:
   - id: phase-1-follow-ups
     name: Phase 1 follow-ups
     state: planned
-    summary: Bundle budgets, sign-out flash, contract-versus-Nest check, axe-core, shared commit guard and Prettier consistency.
+    summary: Bundle budgets, contract-versus-Nest check, axe-core, shared commit guard and Prettier consistency.
     links:
       - Architecture.md#12-known-follow-ups-from-phase-1
 
