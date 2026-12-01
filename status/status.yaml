@@ -55,7 +55,6 @@ workstreams:
 
   - id: trainer-home
     name: Trainer home screen
-    state: in-progress
     state: done
     summary: The approved trainer's home (pending booking requests and today's and tomorrow's sessions) and the read-only /setup page are merged to main, from the contract to the e2e tests.
     next: Confirm the 960 px desktop column width with the design owner and run the manual browser check.
