@@ -5,6 +5,8 @@ export interface TracingConfig {
   /** Phoenix collector URL. Tracing stays off when this is not set. */
   collectorEndpoint: string | undefined;
   projectName: string;
+  /** Use batch span processing (defaults to true). Set false in dev for immediate export. */
+  batch?: boolean;
 }
 
 /** Handle to a running tracer. Shut it down when the process stops. */
@@ -24,6 +26,7 @@ export function startTracing(config: TracingConfig): TracingHandle | undefined {
   const provider = register({
     projectName: config.projectName,
     url: config.collectorEndpoint,
+    batch: config.batch,
   });
 
   return { shutdown: () => provider.shutdown() };
