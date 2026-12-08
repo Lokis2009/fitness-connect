@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import type { Env } from '../config/env';
+import { HttpTracingInterceptor } from '../tracing/http-tracing.interceptor';
 import { ProblemDetailsFilter } from './problem-details.filter';
 
 export const API_PREFIX = 'v1';
@@ -21,5 +22,6 @@ export function configureApp(
     }),
   );
   app.useGlobalFilters(new ProblemDetailsFilter());
+  app.useGlobalInterceptors(new HttpTracingInterceptor());
   app.enableCors({ origin: env.CORS_ORIGINS });
 }
