@@ -12,13 +12,13 @@ Edit `status/status.yaml` to change the workstreams. Run `pnpm status:generate` 
 |---|---|---|---|---|---|
 | Phase 1 foundation | done | - | - | Nx workspace, three Angular apps, NestJS API, Postgres with PostGIS, OpenAPI contract and a login page per app against the real API (development auth). | [phase-1-repo-foundation](docs/plans/phase-1-repo-foundation.md) |
 | Design tokens and type scale | done | - | - | Shared UI library uses one set of design tokens, Material is mapped to them, and Inter and Space Grotesk are loaded. | [design-system](.claude/rules/design-system.md), [tokens.css](libs/frontend/ui/src/styles/tokens.css) |
-| Client and admin home pages | in-progress | - | Start with the contract entry (HP-1) and the shared UI components (HP-2) in parallel. | Backlog for a minimal client home and an admin home that lists users and trainers by role. | [home-pages](docs/backlog/home-pages.md) |
+| Client and admin home pages | in-progress | - | HP-1 to HP-6 are done (admin home lists users by role with paging; client home greets the client with an empty state); add seed data and the e2e smoke (HP-7). | Backlog for a minimal client home and an admin home that lists users and trainers by role. | [home-pages](docs/backlog/home-pages.md), [admin-users-list](docs/plans/admin-users-list.md) |
 | First-release PRD review | in-progress | - | Decide minimum booking notice, pending-slot holds, trainer verification and cancellation rules (PRD section 10). | PRD and confirmed product decisions are drafted; several booking rules are still proposals. | [scheduled-in-person-sessions](docs/prd/scheduled-in-person-sessions.md), [first-release](docs/decisions/first-release.md) |
 | Feature breakdown | planned | - | Starts after PRD review. | Split the agreed journey into features with acceptance criteria and contract entries. | [scheduled-in-person-sessions](docs/prd/scheduled-in-person-sessions.md) |
-| Trainer home screen | in-progress | - | Open the pull request, confirm the 960 px desktop column width with the design owner, and run the manual browser check. | The approved trainer's home (pending booking requests and today's and tomorrow's sessions) and the read-only /setup page are implemented on feat/trainer-home, from the contract to the e2e tests. | [trainer-home](docs/designs/trainer-home.md) |
+| Trainer home screen | done | - | Confirm the 960 px desktop column width with the design owner and run the manual browser check. | The approved trainer's home (pending booking requests and today's and tomorrow's sessions) and the read-only /setup page are merged to main, from the contract to the e2e tests. | [trainer-home](docs/designs/trainer-home.md) |
 | First booking journey | planned | - | Plan it once the feature breakdown exists. | One approved trainer publishes availability and one client requests a scheduled in-person booking that the trainer approves within 24 hours; no platform payments. | [scheduled-in-person-sessions](docs/prd/scheduled-in-person-sessions.md) |
 | Cognito hosted login | planned | - | Plan alongside the first booking journey. | Replace development auth with hosted login (OIDC) and JWT verification before a real-user launch. | [Architecture](Architecture.md#6-key-design-areas) |
-| Phase 1 follow-ups | planned | - | - | Bundle budgets, sign-out flash, contract-versus-Nest check, axe-core, shared commit guard and Prettier consistency. | [Architecture](Architecture.md#12-known-follow-ups-from-phase-1) |
+| Phase 1 follow-ups | planned | - | - | Bundle budgets, contract-versus-Nest check, axe-core, shared commit guard and Prettier consistency. | [Architecture](Architecture.md#12-known-follow-ups-from-phase-1) |
 | On-demand dispatch, online sessions and platform payments | deferred | - | - | Kept in the long-term vision and out of first-release scope until separately prioritized. | [first-release](docs/decisions/first-release.md) |
 
 ## Open questions
@@ -46,6 +46,7 @@ Technical decisions: see the Decisions section of [Architecture.md](Architecture
 
 | Document | Status | Updated |
 |---|---|---|
+| [Implementation plan: admin users list (admin home)](docs/plans/admin-users-list.md) | draft | - |
 | [Phase 1 plan: repo foundation for parallel development](docs/plans/phase-1-repo-foundation.md) | done | - |
 | [Implementation plan: trainer-web](docs/plans/trainer-web.md) | draft | - |
 
@@ -70,6 +71,7 @@ Technical decisions: see the Decisions section of [Architecture.md](Architecture
 | client-web | application | scope:client, type:app | `apps/client-web` |
 | e2e | application | scope:shared, type:util | `apps/e2e` |
 | trainer-web | application | scope:trainer, type:app | `apps/trainer-web` |
+| admin | library | scope:api, type:api-lib | `libs/backend/admin` |
 | booking | library | scope:api, type:api-lib | `libs/backend/booking` |
 | common | library | scope:api, type:api-lib | `libs/backend/common` |
 | database | library | scope:api, type:api-lib | `libs/backend/database` |
@@ -77,6 +79,8 @@ Technical decisions: see the Decisions section of [Architecture.md](Architecture
 | trainers | library | scope:api, type:api-lib | `libs/backend/trainers` |
 | auth | library | scope:shared, type:data-access | `libs/frontend/auth` |
 | data-access | library | scope:shared, type:data-access | `libs/frontend/data-access` |
+| feature-admin-home | library | scope:admin, type:feature | `libs/frontend/feature-admin-home` |
+| feature-client-home | library | scope:client, type:feature | `libs/frontend/feature-client-home` |
 | feature-home | library | scope:shared, type:feature | `libs/frontend/feature-home` |
 | feature-login | library | scope:shared, type:feature | `libs/frontend/feature-login` |
 | feature-trainer-home | library | scope:trainer, type:feature | `libs/frontend/feature-trainer-home` |

@@ -7,6 +7,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { trace } from '@arizeai/phoenix-otel';
 import { IsEmail } from 'class-validator';
 import { configureApp } from './configure-app';
 
@@ -53,6 +54,35 @@ describe('configureApp', () => {
   afterAll(async () => {
     await app.close();
     jest.restoreAllMocks();
+  });
+
+  it('traces each request through the tracing interceptor', async () => {
+    const span = {
+      setAttribute: jest.fn(),
+      setStatus: jest.fn(),
+      recordException: jest.fn(),
+      end: jest.fn(),
+    };
+    const startActiveSpan = jest.fn(
+      (_name: string, fn: (s: typeof span) => unknown) => fn(span),
+    );
+    const getTracer = jest
+      .spyOn(trace, 'getTracer')
+      .mockReturnValue({ startActiveSpan } as unknown as ReturnType<
+        typeof trace.getTracer
+      >);
+
+    try {
+      expect((await fetch(`${url}/v1/things`)).status).toBe(200);
+    } finally {
+      getTracer.mockRestore();
+    }
+
+    expect(startActiveSpan).toHaveBeenCalledWith(
+      'GET /v1/things',
+      expect.any(Function),
+    );
+    expect(span.end).toHaveBeenCalledTimes(1);
   });
 
   it('serves routes under the v1 prefix only', async () => {

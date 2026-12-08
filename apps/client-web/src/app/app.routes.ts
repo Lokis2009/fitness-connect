@@ -14,7 +14,9 @@ export const appRoutes: Route[] = [
     pathMatch: 'full',
     canActivate: [authGuard, roleGuard('client')],
     loadComponent: () =>
-      import('@fitness-connect/feature-home').then((m) => m.SignedInHome),
+      import('@fitness-connect/feature-client-home').then(
+        (m) => m.ClientHome,
+      ),
   },
   { path: '**', redirectTo: '' },
 ];

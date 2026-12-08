@@ -39,11 +39,12 @@ A marketplace connecting fitness trainers with clients ("Uber for fitness traine
 | D18 | ORM | Drizzle ORM with `drizzle-kit` migrations; PostGIS via custom types | Decided |
 | D19 | CI | GitHub Actions running `nx affected` | Decided |
 | D20 | Local dev auth | API issues dev-only JWTs via `POST /v1/dev/login` for seeded users; same JWT guard later validates Cognito tokens. Dev module and the frontend `/dev-login` route never exist in production builds: the API needs an explicit `NODE_ENV` (no default) and mounts the dev module only outside production, and each app's production build replaces `provide-app-auth.ts` and `dev-login-routes.ts` (`fileReplacements`), checked in CI by `pnpm check:prod-bundles`. Until the Cognito implementation exists, production builds use `UnconfiguredAuthService` | Decided |
-| D21 | Local infrastructure | Docker Compose: Postgres with PostGIS, Redis | Decided |
+| D21 | Local infrastructure | Docker Compose: Postgres with PostGIS, Redis, Phoenix (trace UI on `127.0.0.1:6006`, auth off because it is loopback only) | Decided |
 | D22 | Trainer approval status | The approval status is part of the signed-in user: `GET /v1/me` returns flat optional fields `trainerStatus`, `trainerStatusNote` and `trainerVenueTimeZone` (all `null` for clients and admins). Frontend route guards read `auth.user().trainerStatus` synchronously, and the API enforces approval on its own with a guard that answers 403 `trainer-not-approved`. A separate trainer resource and a Cognito group claim were rejected (see `docs/designs/trainer-home.md`) | Decided |
 | D23 | In-app alert | In the first release, polling is the in-app alert for new booking requests (PDR-012): the trainer home refreshes every 30 seconds while the tab is visible and when it becomes visible. Email stays the primary alert. WebSockets are a later option (section 6.3) | Decided |
 | D24 | Problem details | Problem details (RFC 9457) carry an optional `code` extension member, so a client can tell one 403 or 409 from another (for example `trainer-not-approved`, `booking-expired`). The contract describes the codes in text and does not make them an enum | Decided |
 | D25 | Cross-module reads | A module that needs another module's data calls that module's public lookup, in one batched call, and merges the result in memory. It does not query the other module's tables. Example: `booking` gets client names from `identity` (`UsersService.displayNames`) and venues from `trainers` (`TrainersService.venuesByIds`) | Decided |
+| D26 | Tracing | Traces go to Arize Phoenix through `@arizeai/phoenix-otel` (OpenTelemetry, OTLP over HTTP). The API starts tracing only when `PHOENIX_COLLECTOR_ENDPOINT` is set, so tests and CI export nothing. Locally Phoenix runs in Docker Compose. Hosting Phoenix outside local dev is open (section 8). The package needs Node 22.15+, so `.nvmrc` pins Node 22 | Decided (production hosting: Open) |
 
 ## 3. High-level architecture
 
@@ -248,7 +249,6 @@ Phase 1 (foundation and login) is done: the Nx workspace, the three Angular apps
 ## 12. Known follow-ups from Phase 1
 
 - **Bundle budgets.** The three apps warn that the initial bundle is about 510 kB against a 500 kB budget (shared UI and Material). Raise the budget or trim the bundle.
-- **Sign-out flash.** In `client-web` the heading briefly reads "Welcome, " after sign-out because the user is cleared before navigation finishes.
 - **Contract versus Nest.** The contract is checked against real responses by schema-validation tests, but the CI comparison of a Nest-generated spec to the hand-written one (D17) is not built because `@nestjs/swagger` is not installed.
 - **Accessibility checks.** `axe-core` is not installed, so accessibility is covered by explicit assertions, not an AXE run. The Material outline, spinner and theme have been exercised by e2e but not reviewed visually.
 - **Commit guard.** The hook that enforces commit format and green checks is in the gitignored `.claude/settings.local.json`, so it protects only this machine.

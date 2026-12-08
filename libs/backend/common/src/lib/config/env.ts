@@ -9,6 +9,9 @@ export interface Env {
   DATABASE_URL: string;
   /** Required outside production, where it must not be set to anything meaningful. */
   JWT_DEV_SECRET: string | undefined;
+  /** Phoenix collector URL. Tracing is off when this is not set. */
+  PHOENIX_COLLECTOR_ENDPOINT: string | undefined;
+  PHOENIX_PROJECT_NAME: string;
 }
 
 export type RawEnv = Record<string, string | undefined>;
@@ -18,6 +21,7 @@ export class EnvValidationError extends Error {}
 
 const DEFAULT_API_PORT = 3000;
 const MIN_DEV_SECRET_LENGTH = 32;
+const DEFAULT_PHOENIX_PROJECT_NAME = 'fitness-connect';
 
 /** Parses and validates the raw environment. Throws {@link EnvValidationError} when invalid. */
 export function validateEnv(raw: RawEnv): Env {
@@ -68,6 +72,23 @@ export function validateEnv(raw: RawEnv): Env {
     );
   }
 
+  const collectorEndpoint =
+    raw['PHOENIX_COLLECTOR_ENDPOINT']?.trim() || undefined;
+  if (collectorEndpoint !== undefined && !isHttpUrl(collectorEndpoint)) {
+    problems.push(
+      'PHOENIX_COLLECTOR_ENDPOINT must be an http:// or https:// URL',
+    );
+  }
+
+  const rawProjectName = raw['PHOENIX_PROJECT_NAME'] ?? '';
+  const projectName =
+    rawProjectName === ''
+      ? DEFAULT_PHOENIX_PROJECT_NAME
+      : rawProjectName.trim();
+  if (projectName === '') {
+    problems.push('PHOENIX_PROJECT_NAME must not be blank');
+  }
+
   if (problems.length > 0) {
     throw new EnvValidationError(
       `Invalid environment:\n${problems.map((p) => `  - ${p}`).join('\n')}`,
@@ -80,6 +101,8 @@ export function validateEnv(raw: RawEnv): Env {
     CORS_ORIGINS: corsOrigins,
     DATABASE_URL: databaseUrl as string,
     JWT_DEV_SECRET: isProduction ? undefined : devSecret,
+    PHOENIX_COLLECTOR_ENDPOINT: collectorEndpoint,
+    PHOENIX_PROJECT_NAME: projectName,
   };
 }
 
@@ -87,6 +110,15 @@ function isPostgresUrl(value: string): boolean {
   try {
     const { protocol } = new URL(value);
     return protocol === 'postgres:' || protocol === 'postgresql:';
+  } catch {
+    return false;
+  }
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'http:' || protocol === 'https:';
   } catch {
     return false;
   }

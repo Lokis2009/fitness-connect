@@ -11,6 +11,7 @@ import type {
   Problem,
   SessionList,
   User,
+  UserPage,
 } from './api-types';
 
 const user: User = {
@@ -163,6 +164,71 @@ describe('ApiClient', () => {
       const error = await result.catch((e: unknown) => e);
       expect(error).toBeInstanceOf(ApiError);
       expect((error as ApiError).status).toBe(0);
+    });
+  });
+
+  describe('listUsers', () => {
+    const page: UserPage = {
+      items: [
+        {
+          id: '0b6f1f0e-1d7a-4e43-9a4b-2f5d1c9e7a01',
+          email: 'client@example.com',
+          displayName: 'Cleo Client',
+          role: 'client',
+          createdAt: '2026-11-01T09:00:00.000Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+    };
+    const isUsers = (r: { url: string }) => r.url === '/api/v1/admin/users';
+
+    it('calls GET /api/v1/admin/users without query params by default', async () => {
+      const result = firstValueFrom(api.listUsers());
+      const req = http.expectOne(isUsers);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.params.keys()).toEqual([]);
+      req.flush(page);
+      expect(await result).toEqual(page);
+    });
+
+    it('sends role, page and pageSize as query params', async () => {
+      const result = firstValueFrom(api.listUsers({ role: 'trainer', page: 3, pageSize: 10 }));
+      const req = http.expectOne(isUsers);
+      expect(req.request.params.get('role')).toBe('trainer');
+      expect(req.request.params.get('page')).toBe('3');
+      expect(req.request.params.get('pageSize')).toBe('10');
+      req.flush(page);
+      await result;
+    });
+
+    it('omits query params that are undefined', async () => {
+      const result = firstValueFrom(api.listUsers({ role: undefined, page: 2 }));
+      const req = http.expectOne(isUsers);
+      expect(req.request.params.keys()).toEqual(['page']);
+      req.flush(page);
+      await result;
+    });
+
+    it('maps a 403 problem to an ApiError', async () => {
+      const forbidden: Problem = { type: 'about:blank', title: 'Forbidden', status: 403 };
+      const result = firstValueFrom(api.listUsers());
+      http.expectOne(isUsers).flush(forbidden, { status: 403, statusText: 'Forbidden' });
+
+      const error = await result.catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).status).toBe(403);
+      expect((error as ApiError).problem).toEqual(forbidden);
+    });
+
+    it('maps a 500 without a problem body to an ApiError', async () => {
+      const result = firstValueFrom(api.listUsers());
+      http.expectOne(isUsers).flush(null, { status: 500, statusText: 'Server Error' });
+
+      const error = await result.catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).status).toBe(500);
     });
   });
 

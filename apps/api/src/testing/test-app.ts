@@ -10,7 +10,8 @@ import { SignJWT } from 'jose';
 import { createApp } from '../app/create-app';
 
 export const TEST_DATABASE_NAME = 'fitness_connect_test';
-export const TEST_JWT_SECRET = 'integration-test-secret-of-at-least-32-characters';
+export const TEST_JWT_SECRET =
+  'integration-test-secret-of-at-least-32-characters';
 
 /**
  * An environment pointing at a migrated and seeded test database,
@@ -28,6 +29,9 @@ export async function integrationEnv(
     CORS_ORIGINS: ['http://localhost:4200'],
     DATABASE_URL: await prepareTestDatabase(databaseName),
     JWT_DEV_SECRET: TEST_JWT_SECRET,
+    // Tracing stays off in tests, so no spans are exported.
+    PHOENIX_COLLECTOR_ENDPOINT: undefined,
+    PHOENIX_PROJECT_NAME: 'fitness-connect-test',
     ...overrides,
   };
 }

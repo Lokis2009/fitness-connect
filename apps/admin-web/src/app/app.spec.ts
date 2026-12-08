@@ -2,6 +2,8 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService, type User } from '@fitness-connect/auth';
+import { ApiClient } from '@fitness-connect/data-access';
+import { of } from 'rxjs';
 import { App } from './app';
 import { appRoutes } from './app.routes';
 
@@ -25,6 +27,10 @@ describe('App', () => {
           provide: AuthService,
           useValue: { user, isAuthenticated: computed(() => user() !== null) },
         },
+        {
+          provide: ApiClient,
+          useValue: { listUsers: () => of({ items: [], total: 0, page: 1, pageSize: 25 }) },
+        },
       ],
     }).compileComponents();
   });
@@ -37,12 +43,12 @@ describe('App', () => {
     expect(compiled.querySelector('h1')?.textContent).toContain('Admin sign in');
   });
 
-  it('renders the home page for a signed-in admin', async () => {
+  it('renders the admin home page for a signed-in admin', async () => {
     user.set(admin);
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('fc-signed-in-home')).not.toBeNull();
+    expect(compiled.querySelector('fc-admin-home')).not.toBeNull();
   });
 });
