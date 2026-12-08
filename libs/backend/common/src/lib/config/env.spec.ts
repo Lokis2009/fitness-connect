@@ -14,7 +14,20 @@ describe('validateEnv', () => {
       CORS_ORIGINS: [],
       DATABASE_URL: valid.DATABASE_URL,
       JWT_DEV_SECRET: valid.JWT_DEV_SECRET,
+      PHOENIX_COLLECTOR_ENDPOINT: undefined,
+      PHOENIX_PROJECT_NAME: 'fitness-connect',
     });
+  });
+
+  it('leaves tracing off unless a Phoenix collector endpoint is set', () => {
+    const env = validateEnv({
+      ...valid,
+      PHOENIX_COLLECTOR_ENDPOINT: 'http://localhost:6006',
+      PHOENIX_PROJECT_NAME: 'fitness-connect-local',
+    });
+
+    expect(env.PHOENIX_COLLECTOR_ENDPOINT).toBe('http://localhost:6006');
+    expect(env.PHOENIX_PROJECT_NAME).toBe('fitness-connect-local');
   });
 
   it('parses the port and a comma separated CORS allow-list', () => {
@@ -47,7 +60,11 @@ describe('validateEnv', () => {
     ['an unknown NODE_ENV', { NODE_ENV: 'staging' }, 'NODE_ENV'],
     ['a missing NODE_ENV', { NODE_ENV: undefined }, 'NODE_ENV'],
     ['a blank NODE_ENV', { NODE_ENV: '' }, 'NODE_ENV'],
-    ['a dev secret shorter than 32 characters', { JWT_DEV_SECRET: 'short' }, 'JWT_DEV_SECRET'],
+    [
+      'a dev secret shorter than 32 characters',
+      { JWT_DEV_SECRET: 'short' },
+      'JWT_DEV_SECRET',
+    ],
     ['a non numeric port', { API_PORT: 'abc' }, 'API_PORT'],
     ['a port of zero', { API_PORT: '0' }, 'API_PORT'],
     ['a port above 65535', { API_PORT: '65536' }, 'API_PORT'],
@@ -78,6 +95,16 @@ describe('validateEnv', () => {
       'a dev secret in production',
       { NODE_ENV: 'production' },
       'JWT_DEV_SECRET',
+    ],
+    [
+      'a Phoenix collector endpoint without a scheme',
+      { PHOENIX_COLLECTOR_ENDPOINT: 'localhost:6006' },
+      'PHOENIX_COLLECTOR_ENDPOINT',
+    ],
+    [
+      'a blank Phoenix project name',
+      { PHOENIX_PROJECT_NAME: '  ' },
+      'PHOENIX_PROJECT_NAME',
     ],
   ])('rejects %s', (_name, override, variable) => {
     expect(() => validateEnv({ ...valid, ...override })).toThrow(

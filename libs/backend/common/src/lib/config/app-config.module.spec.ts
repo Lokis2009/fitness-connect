@@ -10,6 +10,8 @@ describe('AppConfigModule', () => {
       CORS_ORIGINS: [],
       DATABASE_URL: 'postgres://localhost/db',
       JWT_DEV_SECRET: 'secret-for-tests-of-at-least-32-characters',
+      PHOENIX_COLLECTOR_ENDPOINT: undefined,
+      PHOENIX_PROJECT_NAME: 'fitness-connect-test',
     };
 
     const moduleRef = await Test.createTestingModule({
