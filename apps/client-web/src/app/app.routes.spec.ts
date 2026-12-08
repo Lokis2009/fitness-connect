@@ -83,11 +83,13 @@ describe('appRoutes', () => {
     },
   );
 
-  it('shows the home page to a signed-in client', async () => {
+  it('shows the client home page to a signed-in client', async () => {
     user.set(userWithRole('client'));
     const { router, root } = await open('/');
 
     expect(router.url).toBe('/');
+    expect(root.querySelector('fc-client-home fc-app-shell')).not.toBeNull();
+    expect(root.querySelector('fc-signed-in-home')).toBeNull();
     expect(root.querySelector('h1')?.textContent).toContain('Test client');
   });
 
@@ -104,7 +106,7 @@ describe('appRoutes', () => {
     const { harness, router } = await open('/');
 
     harness.routeNativeElement
-      ?.querySelector<HTMLButtonElement>('fc-button button')
+      ?.querySelector<HTMLButtonElement>('fc-app-shell header fc-button button')
       ?.click();
     await harness.fixture.whenStable();
 
