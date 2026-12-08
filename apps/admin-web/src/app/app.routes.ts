@@ -13,7 +13,7 @@ export const appRoutes: Route[] = [
     path: '',
     canActivate: [authGuard, roleGuard('admin')],
     loadComponent: () =>
-      import('@fitness-connect/feature-home').then((m) => m.SignedInHome),
+      import('@fitness-connect/feature-admin-home').then((m) => m.AdminHome),
   },
   { path: '**', redirectTo: '' },
 ];
