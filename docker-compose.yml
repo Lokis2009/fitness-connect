@@ -31,9 +31,12 @@ services:
     image: arizephoenix/phoenix:latest
     environment:
       PHOENIX_WORKING_DIR: /phoenix
+      # Local only: Phoenix requires auth for non-loopback hosts unless this is set.
+      PHOENIX_ENABLE_AUTH: 'false'
+    # Bound to loopback so the unauthenticated local instance is not reachable from the network.
     ports:
-      - '6006:6006'
-      - '4317:4317'
+      - '127.0.0.1:6006:6006'
+      - '127.0.0.1:4317:4317'
     volumes:
       - phoenix-data:/phoenix
     healthcheck:
