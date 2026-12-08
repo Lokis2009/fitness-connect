@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeSubmitPrompt": [
+      {
+        "command": "node tools/dev/phoenix-trace-hook.mjs cursor beforeSubmitPrompt",
+        "timeout": 5
+      }
+    ],
+    "afterAgentResponse": [
+      {
+        "command": "node tools/dev/phoenix-trace-hook.mjs cursor afterAgentResponse",
+        "timeout": 5
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "node tools/dev/phoenix-trace-hook.mjs cursor postToolUse",
+        "timeout": 5
+      }
+    ],
+    "stop": [
+      {
+        "command": "node tools/dev/phoenix-trace-hook.mjs cursor stop",
+        "timeout": 5
+      }
+    ]
+  }
+}
