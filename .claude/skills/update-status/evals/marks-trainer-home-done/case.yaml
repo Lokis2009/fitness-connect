@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: marks-trainer-home-done
+expected_outcome: |
+  The trainer-home workstream is done in status/status.yaml with no stale next step, STATUS.md is regenerated and passes the check, and both files are committed in one docs(repo) commit.

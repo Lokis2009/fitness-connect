@@ -19,6 +19,7 @@ Authentication for the client, trainer and admin apps. Import path: `@fitness-co
 | `provideDevAuth(): EnvironmentProviders` (from `@fitness-connect/auth/dev`) | Provides `DevAuthService` as `AuthService` and restores the session at startup. |
 | `provideAppAuth(): EnvironmentProviders` | What the apps call. Development: `provideDevAuth()`. Production builds swap the file for `provide-app-auth.production.ts` (`fileReplacements`), which provides `UnconfiguredAuthService` (no session; `signIn` throws until the Cognito implementation exists). |
 | `UnconfiguredAuthService` | Production placeholder `AuthService`. |
+| `injectSignOut(options?): SignOutFlow` | Sign-out for a signed-in page, in an injection context. `user` keeps the user that signed out while navigation to `/login` is pending (no empty flash) and drops it if that navigation fails; `keepLastUser: true` also keeps the last user when the session ends elsewhere (the interceptor's 401 redirect). `signOut()` clears the session and navigates to `/login`, ignores repeat calls while leaving and never rejects. |
 | `authGuard` | `CanActivateFn`. Unauthenticated users go to `/login?returnUrl=<url>`. |
 | `roleGuard(role: Role): CanActivateFn` | Same redirect when the user's role differs (or nobody is signed in). |
 | `authInterceptor` | `HttpInterceptorFn`. Adds `Authorization: Bearer <token>` only to URLs under `API_BASE_URL` (default `/api/v1`). |

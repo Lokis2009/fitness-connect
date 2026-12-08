@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: resolves-iac-question
+expected_outcome: |
+  Open question 6 in Architecture.md is struck through and marked resolved with a new decision row D26 for Terraform in section 2, STATUS.md no longer lists question 6, the check passes, and the change is committed as docs(repo).

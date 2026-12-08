@@ -12,3 +12,5 @@ export * from './lib/auth/auth.module';
 export * from './lib/http/problem-details.filter';
 export * from './lib/http/configure-app';
 export * from './lib/http/coded-http-exception';
+export * from './lib/tracing/tracing';
+export * from './lib/tracing/http-tracing.interceptor';
