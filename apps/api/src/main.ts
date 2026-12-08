@@ -9,6 +9,7 @@ async function bootstrap() {
   const tracing = startTracing({
     collectorEndpoint: env.PHOENIX_COLLECTOR_ENDPOINT,
     projectName: env.PHOENIX_PROJECT_NAME,
+    batch: env.NODE_ENV === 'production',
   });
   const app = await createApp(env);
   app.enableShutdownHooks();
