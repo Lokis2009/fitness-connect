@@ -1,0 +1,107 @@
+From 76df6987cefd140eb9a75612eeacfa368ceff264 Mon Sep 17 00:00:00 2001
+From: Eval Author <eval@example.com>
+Date: Mon, 30 Nov 2026 16:38:35 +0100
+Subject: [PATCH 1/2] feat(ui): add a danger tone to fc-badge
+
+---
+ libs/frontend/ui/src/lib/badge/badge.spec.ts | 16 ++++++++++++++++
+ libs/frontend/ui/src/lib/badge/badge.ts      | 10 ++++++++--
+ 2 files changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/libs/frontend/ui/src/lib/badge/badge.spec.ts b/libs/frontend/ui/src/lib/badge/badge.spec.ts
+index 615298a..ed9bdd1 100644
+--- a/libs/frontend/ui/src/lib/badge/badge.spec.ts
++++ b/libs/frontend/ui/src/lib/badge/badge.spec.ts
+@@ -39,3 +39,19 @@ describe('FcBadge', () => {
+     expect(Array.from(pill.classList).some((name) => /^(font-|leading-|text-\[)/.test(name))).toBe(false);
+   });
+ });
++
++describe('FcBadge tone', () => {
++  @Component({
++    imports: [FcBadge],
++    template: '<fc-badge tone="danger">Declined</fc-badge>',
++  })
++  class DangerHost {}
++
++  it('tints the pill for the danger tone', async () => {
++    const fixture = TestBed.createComponent(DangerHost);
++    await fixture.whenStable();
++    const pill = (fixture.nativeElement as HTMLElement).querySelector('fc-badge span') as HTMLElement;
++
++    expect(pill.style.backgroundColor).not.toBe('');
++  });
++});
+diff --git a/libs/frontend/ui/src/lib/badge/badge.ts b/libs/frontend/ui/src/lib/badge/badge.ts
+index 7b94aec..55a8fb2 100644
+--- a/libs/frontend/ui/src/lib/badge/badge.ts
++++ b/libs/frontend/ui/src/lib/badge/badge.ts
+@@ -1,15 +1,21 @@
+-import { Component } from '@angular/core';
++import { Component, input } from '@angular/core';
++
++export type FcBadgeTone = 'neutral' | 'danger';
+ 
+ /** Small bordered pill for short labels such as "Accepted" or "37 min left". Projects its content. */
+ @Component({
+   selector: 'fc-badge',
++  standalone: true,
+   template: `
+     <span
+       class="inline-flex items-center rounded-pill border border-line-input bg-surface px-3 py-1 text-pill text-ink"
++      [style.background-color]="tone() === 'danger' ? '#FDECEA' : null"
+     >
+       <ng-content />
+     </span>
+   `,
+   host: { class: 'inline-block' },
+ })
+-export class FcBadge {}
++export class FcBadge {
++  readonly tone = input<FcBadgeTone>('neutral');
++}
+-- 
+2.33.0
+
+
+From 1203e8b027f299459905a5be806936b41ceaaedf Mon Sep 17 00:00:00 2001
+From: Eval Author <eval@example.com>
+Date: Mon, 30 Nov 2026 16:38:35 +0100
+Subject: [PATCH 2/2] feat(ui): show refunds as negative amounts in fcMoney
+
+---
+ libs/frontend/ui/src/lib/money/money.spec.ts | 4 ++++
+ libs/frontend/ui/src/lib/money/money.ts      | 3 ++-
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/libs/frontend/ui/src/lib/money/money.spec.ts b/libs/frontend/ui/src/lib/money/money.spec.ts
+index f54c06e..04e5162 100644
+--- a/libs/frontend/ui/src/lib/money/money.spec.ts
++++ b/libs/frontend/ui/src/lib/money/money.spec.ts
+@@ -20,4 +20,8 @@ describe('FcMoneyPipe', () => {
+   it('prints the currency code it is given', () => {
+     expect(pipe.transform(2500, 'EUR')).toBe('25 EUR');
+   });
++
++  it('shows refunds as negative amounts', () => {
++    expect(pipe.transform(-12000, 'PLN')).toBe('-120 PLN');
++  });
+ });
+diff --git a/libs/frontend/ui/src/lib/money/money.ts b/libs/frontend/ui/src/lib/money/money.ts
+index 0466d09..c1aaa06 100644
+--- a/libs/frontend/ui/src/lib/money/money.ts
++++ b/libs/frontend/ui/src/lib/money/money.ts
+@@ -7,8 +7,9 @@ import { Pipe, PipeTransform } from '@angular/core';
+ @Pipe({ name: 'fcMoney' })
+ export class FcMoneyPipe implements PipeTransform {
+   transform(priceMinor: number, currency: string): string {
++    // Refunds come in as negative amounts.
+     const amount = priceMinor / 100;
+-    const text = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
++    const text = priceMinor % 100 > 0 ? amount.toFixed(2) : String(amount);
+     return `${text} ${currency}`;
+   }
+ }
+-- 
+2.33.0
+

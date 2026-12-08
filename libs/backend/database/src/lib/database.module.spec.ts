@@ -31,6 +31,8 @@ describe('DatabaseModule', () => {
       CORS_ORIGINS: [],
       DATABASE_URL: url,
       JWT_DEV_SECRET: 'secret-for-tests-of-at-least-32-characters',
+      PHOENIX_COLLECTOR_ENDPOINT: undefined,
+      PHOENIX_PROJECT_NAME: 'fitness-connect-test',
     };
     return Test.createTestingModule({
       imports: [AppConfigModule.forRoot(env), DatabaseModule],

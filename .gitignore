@@ -35,3 +35,6 @@ playwright-report
 
 # CDK context cache (holds the AWS account id)
 /apps/infra/cdk.context.json
+
+# Local CodeMie analytics exports
+docs/codemie/

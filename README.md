@@ -1,11 +1,20 @@
 # Fitness Connect
 
 Nx monorepo (pnpm): a NestJS API and three Angular web apps (client, trainer, admin) sharing a UI library.
-Architecture decisions are in [`Architecture.md`](Architecture.md).
+Architecture decisions are in [`Architecture.md`](Architecture.md). Current status and next steps are in [`STATUS.md`](STATUS.md).
+
+## Product planning
+
+- [First-release PRD: scheduled, in-person sessions](docs/prd/scheduled-in-person-sessions.md)
+- [Confirmed product decisions and pending proposals](docs/decisions/first-release.md)
+
+The first release uses trainer approval within 24 hours and direct payment to the trainer in person.
+On-demand dispatch, video sessions, and platform payments are deferred. Feature breakdown follows PRD review.
 
 ## Local development
 
-Prerequisites: Node 20.19+ or 22.12+, pnpm, Docker.
+Prerequisites: Node 22.22.3+ (`nvm use` picks the version from `.nvmrc`), pnpm, Docker. Older Node
+versions make Nx fail with "Failed to process project graph".
 
 ```sh
 pnpm install
@@ -33,7 +42,9 @@ Options: `pnpm dev:all --no-infra` skips starting Docker (use it when Postgres a
 `--no-migrate` skips migrations.
 
 The script does not seed data. For the dev users (`client@example.com`, `trainer@example.com`,
-`admin@example.com`, password `password`) run `pnpm db:seed` once; it is idempotent. Details in
+`admin@example.com`, password `password`) run `pnpm db:seed` once; it is idempotent. The seed also adds a
+second trainer, `pat.pending@example.com` (same password), whose profile is under review, so you can see
+the `/setup` page in `trainer-web`. Details in
 [`apps/api/README.md`](apps/api/README.md).
 
 ### Other scripts

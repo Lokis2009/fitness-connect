@@ -1,6 +1,6 @@
 # infra
 
-AWS CDK (TypeScript) for the shared **dev** environment. Design and cost choices: [`docs/plans/dev-environment.md`](../../docs/plans/dev-environment.md). Decisions D22 and D23 in [`Architecture.md`](../../Architecture.md).
+AWS CDK (TypeScript) for the shared **dev** environment. Design and cost choices: [`docs/plans/dev-environment.md`](../../docs/plans/dev-environment.md). Decisions D27 and D28 in [`Architecture.md`](../../Architecture.md).
 
 | Stack           | What it holds                                                                          | Deployed by |
 | --------------- | -------------------------------------------------------------------------------------- | ----------- |

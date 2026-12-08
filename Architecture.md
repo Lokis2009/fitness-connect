@@ -1,6 +1,8 @@
-let'# Fitness Connect – Architecture
+# Fitness Connect – Architecture
 
 Source of truth for architecture decisions. Update this file whenever a decision changes.
+
+First-release product scope is defined in the [scheduled sessions PRD](docs/prd/scheduled-in-person-sessions.md) and [product decision log](docs/decisions/first-release.md). The diagrams and module catalog below include the longer-term vision; they are not a first-release checklist.
 
 Status legend: **Decided** = confirmed by the product owner. **Proposed** = recommendation, not yet confirmed. **Open** = needs a decision.
 
@@ -11,6 +13,7 @@ A marketplace connecting fitness trainers with clients ("Uber for fitness traine
 - Clients find trainers and either **request one on demand** or **book a scheduled slot**.
 - Sessions are **in person at a gym/venue** or **online by video**.
 - Launch scope: single city/country, one language, small team.
+- First release: scheduled, in-person sessions with trainer approval within 1 hour and at least 3 hours' notice; clients pay trainers directly in person. On-demand dispatch, online sessions, and platform payments are deferred (PDR-001 to PDR-004, PDR-006, PDR-007).
 
 ## 2. Decisions
 
@@ -23,10 +26,10 @@ A marketplace connecting fitness trainers with clients ("Uber for fitness traine
 | D5 | Database | PostgreSQL + PostGIS | Decided |
 | D6 | Cloud | AWS | Decided |
 | D7 | Auth | Amazon Cognito, email and password for now, hosted login page acceptable. Chosen for lowest cost and simplest setup; paid usage starts only in production | Decided |
-| D8 | Matching | Both on-demand dispatch and scheduled booking | Decided |
-| D9 | Session types | In person at gym/venue, online video | Decided |
+| D8 | Matching | Long-term: on-demand dispatch and scheduled booking. First release: scheduled booking with trainer approval within 1 hour (PDR-001, PDR-003, PDR-006) | Decided |
+| D9 | Session types | Long-term: in person at gym/venue and online video. First release: in person only (PDR-002) | Decided |
 | D10 | Client apps at launch | Client web, Trainer web, Admin web (all Angular) | Decided |
-| D11 | Payments | Provider and model undecided; isolate behind a module boundary | Decided (provider: Open) |
+| D11 | Payments | First release: client pays trainer directly in person; platform payments deferred (PDR-004). Future provider/model undecided; isolate behind a module boundary when introduced | Decided (future provider/model: Open) |
 | D12 | Venues | Modelled as a simple location entity, extensible later | Decided (provisional) |
 | D13 | Scale/locale | Single city/country, one language | Decided |
 | D14 | Package manager / workspace | pnpm, Nx classic (path-alias) setup, no TS project references (`@nx/angular` does not support them) | Decided |
@@ -36,9 +39,14 @@ A marketplace connecting fitness trainers with clients ("Uber for fitness traine
 | D18 | ORM | Drizzle ORM with `drizzle-kit` migrations; PostGIS via custom types | Decided |
 | D19 | CI | GitHub Actions running `nx affected` | Decided |
 | D20 | Local dev auth | API issues dev-only JWTs via `POST /v1/dev/login` for seeded users; same JWT guard later validates Cognito tokens. Dev module and the frontend `/dev-login` route never exist in production builds: the API needs an explicit `NODE_ENV` (no default) and mounts the dev module only outside production, and each app's production build replaces `provide-app-auth.ts` and `dev-login-routes.ts` (`fileReplacements`), checked in CI by `pnpm check:prod-bundles`. Until the Cognito implementation exists, production builds use `UnconfiguredAuthService` | Decided |
-| D21 | Local infrastructure | Docker Compose: Postgres with PostGIS, Redis | Decided |
-| D22 | IaC | AWS CDK in TypeScript, Nx project `apps/infra`, tested with CDK assertion tests | Decided |
-| D23 | Dev environment | One shared `dev` environment on AWS, deployed from `main` by GitHub Actions through OIDC. Design and cost choices in `docs/plans/dev-environment.md`. It serves development builds with the dev login until Cognito is connected, so it holds fake data only | Decided |
+| D21 | Local infrastructure | Docker Compose: Postgres with PostGIS, Redis, Phoenix (trace UI on `127.0.0.1:6006`, auth off because it is loopback only) | Decided |
+| D22 | Trainer approval status | The approval status is part of the signed-in user: `GET /v1/me` returns flat optional fields `trainerStatus`, `trainerStatusNote` and `trainerVenueTimeZone` (all `null` for clients and admins). Frontend route guards read `auth.user().trainerStatus` synchronously, and the API enforces approval on its own with a guard that answers 403 `trainer-not-approved`. A separate trainer resource and a Cognito group claim were rejected (see `docs/designs/trainer-home.md`) | Decided |
+| D23 | In-app alert | In the first release, polling is the in-app alert for new booking requests (PDR-012): the trainer home refreshes every 30 seconds while the tab is visible and when it becomes visible. Email stays the primary alert. WebSockets are a later option (section 6.3) | Decided |
+| D24 | Problem details | Problem details (RFC 9457) carry an optional `code` extension member, so a client can tell one 403 or 409 from another (for example `trainer-not-approved`, `booking-expired`). The contract describes the codes in text and does not make them an enum | Decided |
+| D25 | Cross-module reads | A module that needs another module's data calls that module's public lookup, in one batched call, and merges the result in memory. It does not query the other module's tables. Example: `booking` gets client names from `identity` (`UsersService.displayNames`) and venues from `trainers` (`TrainersService.venuesByIds`) | Decided |
+| D26 | Tracing | Traces go to Arize Phoenix through `@arizeai/phoenix-otel` (OpenTelemetry, OTLP over HTTP). The API starts tracing only when `PHOENIX_COLLECTOR_ENDPOINT` is set, so tests and CI export nothing. Locally Phoenix runs in Docker Compose. Hosting Phoenix outside local dev is open (section 8). The package needs Node 22.15+, so `.nvmrc` pins Node 22 | Decided (production hosting: Open) |
+| D27 | IaC | AWS CDK in TypeScript, Nx project `apps/infra`, tested with CDK assertion tests | Decided |
+| D28 | Dev environment | One shared `dev` environment on AWS, deployed from `main` by GitHub Actions through OIDC. Design and cost choices in `docs/plans/dev-environment.md`. It serves development builds with the dev login until Cognito is connected, so it holds fake data only | Decided |
 
 ## 3. High-level architecture
 
@@ -88,12 +96,17 @@ libs/
     feature-*/       Feature libs per app domain (search, booking, schedule...)
   backend/
     <domain>/        One lib per backend module (see section 5)
+status/
+  status.yaml        Hand-edited workstreams; the source for STATUS.md
+tools/
+  status/            Generator for STATUS.md (pnpm status:generate, status:check)
 ```
 
 Rules:
 - Nx module boundary tags enforced via ESLint (`scope:client`, `scope:trainer`, `scope:admin`, `scope:api`, `scope:shared`, and `type:feature|data-access|ui|util`).
 - Frontend apps never import backend libs. Shared code goes only through `libs/shared`.
 - Cross-module backend calls go through each module's public API (index barrel or events), never through another module's internals or tables.
+- `STATUS.md` is generated from `status/status.yaml`, the open questions in section 10, the plan, PRD and decision docs, and the Nx project list. Never edit it by hand. CI runs `pnpm status:check` and fails when it is stale.
 
 ## 5. Backend modules (NestJS)
 
@@ -104,7 +117,7 @@ Rules:
 | `clients` | Client profiles, goals, preferences |
 | `locations` | Venues/locations, geocoding, PostGIS queries, service radius |
 | `availability` | Trainer working hours, time off, slot generation |
-| `booking` | Scheduled bookings, lifecycle (requested, confirmed, completed, cancelled), cancellation rules |
+| `booking` | Scheduled bookings, lifecycle (pending, confirmed, declined, expired, withdrawn, cancelled, completed; PRD section 6), cancellation rules |
 | `dispatch` | On-demand requests: find nearby available trainers, offer, accept/decline, timeouts |
 | `sessions` | Session lifecycle for both in-person and online, check-in/out |
 | `video` | Video room creation and tokens (provider behind an interface) |
@@ -128,7 +141,7 @@ Both flows end in the same `sessions` entity so downstream logic (payments, revi
 PostGIS `geography` columns with GiST indexes. Nearest-trainer and radius queries run in the database. Geocoding and place search via an external maps provider (**Open**).
 
 ### 6.3 Real-time
-NestJS WebSocket gateway (Socket.IO proposed) with the Redis adapter so multiple API tasks can broadcast to each other. Status: **Proposed**.
+Polling first; WebSockets proposed. The first release uses polling for the trainer's in-app alert (D23). Later real-time features would use a NestJS WebSocket gateway (Socket.IO proposed) with the Redis adapter so multiple API tasks can broadcast to each other. Status: **Proposed**.
 
 ### 6.4 Authentication and authorization
 - Managed identity provider issues JWTs; the API validates them and maps them to internal users and roles.
@@ -139,6 +152,8 @@ NestJS WebSocket gateway (Socket.IO proposed) with the Redis adapter so multiple
 - Revisit if phone or social login becomes required, or if a fully custom branded sign-in flow is needed. Those are Cognito's weak spots.
 
 ### 6.5 Payments (provider undecided)
+
+First-release override (PDR-004): platform payments are deferred. Clients pay trainers directly in person. The future design below does not require payment code, earnings accounting, or payment-provider onboarding for the first release.
 All payment logic sits behind a `PaymentProvider` interface in `payments`. Design constraints to keep either path open:
 - Store money as integer minor units plus currency code.
 - Keep a payment ledger independent of the provider.
@@ -179,6 +194,7 @@ Angular coding standards (signals, standalone defaults, native control flow, Sig
 - Material and Tailwind are implementation details of the shared library. Apps never import `@angular/material` components directly or use Tailwind classes in their templates.
 - A missing component is created in the shared library first, exported from `src/index.ts`, then used.
 - Styling setup (see `apps/client-web` as the reference): each app has `.postcssrc.json` with `@tailwindcss/postcss`, a `src/styles.css` that imports `tailwindcss`, `libs/frontend/ui/src/styles/tokens.css` (Tailwind `@theme` design tokens) and a `@source` pointing at the UI library, and lists `libs/frontend/ui/src/styles/material-theme.scss` (Material system tokens via `mat.theme`) in the `styles` array of its `build` target. Tailwind is not combined with Sass; the Material theme is a separate stylesheet.
+- Design tokens and typography: `libs/frontend/ui/src/styles/tokens.css` is the single source (neutrals, per-role accent set by `<html data-role>`, radius, spacing, and a semantic type scale where `text-title` sets size, line height and weight together). Tailwind's default palette, type sizes and shadows are cleared so only tokens exist. `material-theme.scss` points Material at the same tokens. Usage rules: `.claude/rules/design-system.md`.
 - Lint exceptions: `router-outlet` is allowed in templates, and `src/index.html` is not linted.
 - Known gap: the rule checks element names only. Raw elements created in TypeScript (for example `document.createElement`) are not caught.
 
@@ -188,8 +204,8 @@ Angular coding standards (signals, standalone defaults, native control flow, Sig
 - API: ECS Fargate behind an ALB, containerized with Docker, autoscaling on CPU/requests. WebSocket support via ALB with sticky sessions not required when using the Redis adapter.
 - DB: RDS PostgreSQL (Multi-AZ in production). Cache: ElastiCache Redis.
 - Secrets: AWS Secrets Manager / SSM Parameter Store.
-- IaC: AWS CDK in TypeScript (D22).
-- CI/CD: GitHub Actions. `ci.yml` runs `nx affected` for lint, test, build and e2e; `deploy-dev.yml` deploys `main` to the dev environment (D23).
+- IaC: AWS CDK in TypeScript (D27).
+- CI/CD: GitHub Actions. `ci.yml` runs `nx affected` for lint, test, build and e2e; `deploy-dev.yml` deploys `main` to the dev environment (D28).
 - Environments: local (Docker Compose with Postgres+PostGIS and Redis), dev (shared, AWS, see `docs/plans/dev-environment.md`), staging, production. Dev is cost-trimmed (no NAT, no Redis, single-AZ micro database); staging and production follow the diagram above.
 - Observability: structured logs to CloudWatch, metrics and tracing via OpenTelemetry. Error tracking (Sentry proposed).
 
@@ -208,39 +224,33 @@ Single list of unresolved decisions. When one is answered, move it to section 2 
 
 | # | Question | Blocks | Default if unanswered |
 |---|----------|--------|-----------------------|
-| 1 | Payment model and provider (marketplace payouts vs off-platform; Stripe Connect or other) | Trainer onboarding, earnings, `payments` module | Payments module behind an interface; earnings read-only; no payout setup |
+| 1 | Future platform payment model and provider | Future payment collection and payouts; not first-release booking | First release: pay trainer in person; platform payments deferred (PDR-004) |
 | 2 | ~~Identity provider~~ | | Resolved: Amazon Cognito (D7) |
-| 3 | Video provider (Daily, Twilio, LiveKit, Chime SDK) | Online sessions | Join button opens a provider-supplied URL |
+| 3 | Video provider (Daily, Twilio, LiveKit, Chime SDK) | Future online sessions; deferred from first release | No video integration in first release (PDR-002) |
 | 4 | Maps and geocoding provider | Service area, venue picker, geo search | Venue as text plus coordinates |
 | 5 | ~~ORM~~ | | Resolved: Drizzle (D18) |
-| 6 | ~~IaC tool~~ | | Resolved: AWS CDK (D22); CI is GitHub Actions (D19) |
+| 6 | ~~IaC tool~~ | | Resolved: AWS CDK (D27); CI is GitHub Actions (D19) |
 | 7 | Launch country (regulation, currency, payment provider availability, VAT) | Payments, privacy rules | Single currency, no tax handling |
 | 8 | Whether venues become first-class partners | `locations` data model | Venue is a simple location entity (D12) |
 | 9 | Trainer verification requirements (documents, background checks) | Onboarding, admin queue | Document upload plus manual admin review |
-| 10 | Cancellation, no-show, and commission policies | Booking lifecycle, payments | Not enforced |
+| 10 | Cancellation and no-show policies; future commission policy | Booking lifecycle; commission is deferred with platform payments | Open: resolve cancellation/no-show rules before implementation; see PRD |
 | 11 | On-demand dispatch: in person only or online too? How are offers ranked (distance, rating, price)? | `dispatch` module, trainer requests screen | In person only; offers shown as received |
 | 12 | Native mobile apps (out of scope at launch) | Nothing now | Revisit after launch |
-| 13 | API timeline: will the NestJS API exist before trainer-web work starts? | trainer-web data layer | Contract first (OpenAPI) with a mock server |
+| 13 | ~~API foundation availability~~ | | Resolved: API foundation exists; business-domain contracts remain to be designed |
 
 Related plan: `docs/plans/trainer-web.md` (its Q1 to Q7 map to items 2, 1, 9, 11, 4, 3, 13 above).
 
-## 11. Next steps
+## 11. Status and next steps
+
+Current status and next steps live in [STATUS.md](STATUS.md), generated from `status/status.yaml`. Do not list them here.
+
+The current step is the trainer home: the approved trainer's pending booking requests and today's and tomorrow's sessions, plus a read-only `/setup` page for trainers who are not approved. Design: [docs/designs/trainer-home.md](docs/designs/trainer-home.md).
 
 Phase 1 (foundation and login) is done: the Nx workspace, the three Angular apps, the NestJS API, Postgres with PostGIS, the OpenAPI contract, and a login page in each app that signs in against the real API (development auth). Playwright runs 9 scenarios per app against the live stack (`pnpm nx e2e e2e`; Playwright starts the API and the apps and uses its own `fitness_connect_e2e` database).
-
-Dev environment code is written (`apps/infra`, `.github/workflows/deploy-dev.yml`, D22 and D23) but not yet deployed; the one-time setup is in `apps/infra/README.md`.
-
-Next:
-0. Run the one-time AWS setup and the first `Deploy dev` run, then fix whatever the first real deployment finds.
-1. Connect Cognito: a real `AuthService` implementation (hosted login, OIDC) and a Cognito JWKS verifier behind the existing JWT verifier abstraction (D7).
-2. Resolve the open questions that block the next features (section 10), payments first.
-3. Implement the walking skeleton: trainer profile, geo search, one scheduled booking end to end.
-4. Add dispatch and real-time after the booking flow works.
 
 ## 12. Known follow-ups from Phase 1
 
 - **Bundle budgets.** The three apps warn that the initial bundle is about 510 kB against a 500 kB budget (shared UI and Material). Raise the budget or trim the bundle.
-- **Sign-out flash.** In `client-web` the heading briefly reads "Welcome, " after sign-out because the user is cleared before navigation finishes.
 - **Contract versus Nest.** The contract is checked against real responses by schema-validation tests, but the CI comparison of a Nest-generated spec to the hand-written one (D17) is not built because `@nestjs/swagger` is not installed.
 - **Accessibility checks.** `axe-core` is not installed, so accessibility is covered by explicit assertions, not an AXE run. The Material outline, spinner and theme have been exercised by e2e but not reviewed visually.
 - **Commit guard.** The hook that enforces commit format and green checks is in the gitignored `.claude/settings.local.json`, so it protects only this machine.

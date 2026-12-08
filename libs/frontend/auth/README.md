@@ -13,11 +13,13 @@ Authentication for the client, trainer and admin apps. Import path: `@fitness-co
 | `AuthService.signIn(returnUrl?: string): void` | Starts sign-in. Production will redirect to the Cognito hosted login, so do not assume a password form. |
 | `AuthService.signOut(): void` | Clears the session. Does not navigate. |
 | `AuthService.restoreSession(): Promise<void>` | Restores a session after a reload. Never rejects. `DevAuthService` discards the stored token only on a 401; a network or server failure keeps it so the next reload can retry. |
+| `AuthService.refreshUser(): Promise<void>` | Reloads `GET /v1/me` into `user`; rejects with the `ApiError` on failure and keeps the last user and token. It never signs out by itself: a 401 is handled by the auth interceptor, so `DevAuthService` only rethrows it. `UnconfiguredAuthService` resolves with nothing (there is no session). |
 | `DevAuthService` (from `@fitness-connect/auth/dev`) | Development implementation (see below). |
 | `DevAuthService.login(email, password, expectedRole?): Promise<User>` | Signs in via `POST /v1/dev/login`. Throws `InvalidCredentialsError` (401), `WrongRoleError` (role differs from `expectedRole`; the rejected account is not stored and an existing session is left alone), or `ApiError`. |
 | `provideDevAuth(): EnvironmentProviders` (from `@fitness-connect/auth/dev`) | Provides `DevAuthService` as `AuthService` and restores the session at startup. |
 | `provideAppAuth(): EnvironmentProviders` | What the apps call. Development: `provideDevAuth()`. Production builds swap the file for `provide-app-auth.production.ts` (`fileReplacements`), which provides `UnconfiguredAuthService` (no session; `signIn` throws until the Cognito implementation exists). |
 | `UnconfiguredAuthService` | Production placeholder `AuthService`. |
+| `injectSignOut(options?): SignOutFlow` | Sign-out for a signed-in page, in an injection context. `user` keeps the user that signed out while navigation to `/login` is pending (no empty flash) and drops it if that navigation fails; `keepLastUser: true` also keeps the last user when the session ends elsewhere (the interceptor's 401 redirect). `signOut()` clears the session and navigates to `/login`, ignores repeat calls while leaving and never rejects. |
 | `authGuard` | `CanActivateFn`. Unauthenticated users go to `/login?returnUrl=<url>`. |
 | `roleGuard(role: Role): CanActivateFn` | Same redirect when the user's role differs (or nobody is signed in). |
 | `authInterceptor` | `HttpInterceptorFn`. Adds `Authorization: Bearer <token>` only to URLs under `API_BASE_URL` (default `/api/v1`). |
