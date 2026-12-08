@@ -58,3 +58,7 @@ the `/setup` page in `trainer-web`. Details in
 
 Run a single part with `pnpm nx serve <project>`; tests with `pnpm nx test <project>`; end-to-end tests with
 `pnpm nx e2e e2e`.
+
+## Dev environment (AWS)
+
+A shared dev environment is deployed from `main` by the `Deploy dev` GitHub Actions workflow after `CI` passes. It is defined with AWS CDK in [`apps/infra`](apps/infra/README.md), which also has the one-time setup steps (CDK bootstrap, GitHub OIDC role, GitHub environment variables). Design, cost and trade-offs: [`docs/plans/dev-environment.md`](docs/plans/dev-environment.md).

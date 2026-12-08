@@ -84,6 +84,16 @@ workstreams:
     links:
       - Architecture.md#12-known-follow-ups-from-phase-1
 
+  - id: dev-environment
+    name: Dev environment on AWS
+    state: in-progress
+    summary: The dev stacks (CDK) and the deploy-from-main workflow are written and tested, but no AWS resources exist yet.
+    next: Run the one-time AWS setup and the first Deploy dev run, then fix whatever the first real deployment finds.
+    links:
+      - apps/infra/README.md
+      - docs/plans/dev-environment.md
+      - Architecture.md#12a-known-follow-ups-from-the-dev-environment
+
   - id: deferred-capabilities
     name: On-demand dispatch, online sessions and platform payments
     state: deferred

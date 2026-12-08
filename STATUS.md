@@ -19,6 +19,7 @@ Edit `status/status.yaml` to change the workstreams. Run `pnpm status:generate` 
 | First booking journey | planned | - | Plan it once the feature breakdown exists. | One approved trainer publishes availability and one client requests a scheduled in-person booking that the trainer approves within 24 hours; no platform payments. | [scheduled-in-person-sessions](docs/prd/scheduled-in-person-sessions.md) |
 | Cognito hosted login | planned | - | Plan alongside the first booking journey. | Replace development auth with hosted login (OIDC) and JWT verification before a real-user launch. | [Architecture](Architecture.md#6-key-design-areas) |
 | Phase 1 follow-ups | planned | - | - | Bundle budgets, contract-versus-Nest check, axe-core, shared commit guard and Prettier consistency. | [Architecture](Architecture.md#12-known-follow-ups-from-phase-1) |
+| Dev environment on AWS | in-progress | - | Run the one-time AWS setup and the first Deploy dev run, then fix whatever the first real deployment finds. | The dev stacks (CDK) and the deploy-from-main workflow are written and tested, but no AWS resources exist yet. | [README](apps/infra/README.md), [dev-environment](docs/plans/dev-environment.md), [Architecture](Architecture.md#12a-known-follow-ups-from-the-dev-environment) |
 | On-demand dispatch, online sessions and platform payments | deferred | - | - | Kept in the long-term vision and out of first-release scope until separately prioritized. | [first-release](docs/decisions/first-release.md) |
 
 ## Open questions
@@ -30,7 +31,6 @@ From the Open questions section of [Architecture.md](Architecture.md). Answer on
 | 1 | Future platform payment model and provider | Future payment collection and payouts; not first-release booking |
 | 3 | Video provider (Daily, Twilio, LiveKit, Chime SDK) | Future online sessions; deferred from first release |
 | 4 | Maps and geocoding provider | Service area, venue picker, geo search |
-| 6 | IaC tool (Terraform or CDK). CI platform resolved: GitHub Actions (D19) | First deployment |
 | 7 | Launch country (regulation, currency, payment provider availability, VAT) | Payments, privacy rules |
 | 8 | Whether venues become first-class partners | `locations` data model |
 | 9 | Trainer verification requirements (documents, background checks) | Onboarding, admin queue |
@@ -47,6 +47,7 @@ Technical decisions: see the Decisions section of [Architecture.md](Architecture
 | Document | Status | Updated |
 |---|---|---|
 | [Implementation plan: admin users list (admin home)](docs/plans/admin-users-list.md) | draft | - |
+| [Dev environment and deploy pipeline](docs/plans/dev-environment.md) | - | - |
 | [Phase 1 plan: repo foundation for parallel development](docs/plans/phase-1-repo-foundation.md) | done | - |
 | [Implementation plan: trainer-web](docs/plans/trainer-web.md) | draft | - |
 
@@ -70,6 +71,7 @@ Technical decisions: see the Decisions section of [Architecture.md](Architecture
 | api | application | scope:api, type:api-app | `apps/api` |
 | client-web | application | scope:client, type:app | `apps/client-web` |
 | e2e | application | scope:shared, type:util | `apps/e2e` |
+| infra | application | scope:infra, type:infra-app | `apps/infra` |
 | trainer-web | application | scope:trainer, type:app | `apps/trainer-web` |
 | admin | library | scope:api, type:api-lib | `libs/backend/admin` |
 | booking | library | scope:api, type:api-lib | `libs/backend/booking` |
