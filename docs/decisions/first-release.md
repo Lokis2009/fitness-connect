@@ -1,6 +1,6 @@
 # First-release product decisions
 
-Updated: 2026-11-15
+Updated: 2026-12-08
 Source: product-owner discussions on 2026-11-15 (initial scope, then PRD review follow-up).
 
 This log records confirmed owner choices separately from recommendations. The [PRD](../prd/scheduled-in-person-sessions.md) describes their product experience. Technical decisions remain in [Architecture.md](../../Architecture.md).
@@ -28,6 +28,9 @@ This log records confirmed owner choices separately from recommendations. The [P
 | PDR-017 | A booking accepted less than 3 hours before start is flagged on any cancellation, and the cancellation terms shown to the client before submitting say so. | "Acceptable, disclose it" (review session, 2026-11-15) | A request submitted 3 to 4 hours before start can only be accepted after the cutoff. No grace period. Clarifies PDR-010. |
 | PDR-018 | When a trainer accepts a request, the client's other overlapping pending requests are withdrawn with a notice (first acceptance wins). | "First acceptance wins" (review session, 2026-11-15) | A client cannot hold overlapping confirmed sessions with different trainers. Clarifies PDR-008 (no cap on pending requests). |
 | PDR-019 | Times display in the venue's time zone, with the zone visible. | "Venue's time zone" (review session, 2026-11-15) | Each venue has a time zone. Consistent with Architecture section 9. |
+| PDR-020 | Clients can browse trainers before signing in, with basic filters. | "Browse before sign-in, basic filters" (PRD review, 2026-12-08) | Closes O9 for browsing and filters. Maps and the minimum client information shown to the trainer remain open. |
+| PDR-021 | A booking keeps its agreed price, duration and venue when the trainer edits their profile. | "Keep the agreed terms" (PRD review, 2026-12-08) | Closes O11 for profile edits. The material-change rule for an explicit change to a booking remains open. |
+| PDR-022 | Each trainer has one venue. Recurring bookings, packages, chat and calendar sync are out of the first release. | "One venue, rest out" (PRD review, 2026-12-08) | Closes O12 and the venue cardinality recommendation (O4). |
 
 These decisions narrow first-release scope; they do not remove on-demand, video, or platform payments from the longer-term product vision.
 
@@ -35,12 +38,9 @@ These decisions narrow first-release scope; they do not remove on-demand, video,
 
 | Recommendation | Status |
 |---|---|
-| One listed venue per trainer | Proposed; venue cardinality remains open (O4). |
-| Browse before sign-in | Proposed; search filters and minimum client profile remain open (O9). |
 | Reviews after attendance and rebooking | Not in the first release (PDR-015). Revisit after the first release. |
 | Reminders before a session | Proposed; channels and timing remain open (O6). |
 | No-show reporting and its dispute handling | Open; not covered by PDR-011. |
-| Preserve the booking's agreed price, duration and venue after profile edits | Proposed; "material change" rule remains open. |
 | Record actor and reason on each status change | Proposed. A minimal history (status changes, timestamps, late-cancellation flag) is required by PDR-010 and PDR-011. |
 | Trainer request alerts are recorded as sent or failed | Proposed; needed to read the expiry rate (PDR-006, PDR-012). |
 

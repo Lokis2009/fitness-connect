@@ -68,11 +68,9 @@ flowchart TD
     B3 -->|Either party cancels| X1[Cancelled; flagged if under 3 hours before start]
     S1 --> S2[Trainer records completion]
     S2 -->|Client disputes| S3[Issue for admin]
-    classDef notapproved stroke-dasharray: 5 5
-    class C1,C2 notapproved
 ```
 
-Dashed steps are not approved: browsing before sign-in (O9). The loop back to browsing after a decline or expiry is a simple default, not an approved flow.
+Browsing before sign-in is approved (PDR-020). The loop back to browsing after a decline or expiry is a simple default, not an approved flow.
 
 ### Client
 
@@ -108,7 +106,7 @@ These are product requirements, not work packages. "Basis" shows the decision be
 | Accounts | Sign-in, registration and recovery for real users; role-appropriate access. Existing development auth is not production authentication. | PDR-016 requires production auth. The access rules are not separately decided. |
 | Trainer profile and trust | Profile, specialties, experience, price, venue, verification state, admin approval. | PDR-009 |
 | Availability | Weekly hours and time-off exceptions; conflicting edits are blocked; times shown in the venue's time zone. | PDR-014, PDR-019 |
-| Discovery | Trainer list, profile detail, and available session times. | Filters, maps and browsing before sign-in are not approved (O9). |
+| Discovery | Trainer list, profile detail, and available session times. | Browsing before sign-in with basic filters (PDR-020). Maps are not approved (O9). |
 | Booking | Request, trainer accept or decline, 1-hour expiry, 3-hour minimum notice, slot hold, withdrawal. | PDR-003, PDR-006, PDR-007, PDR-008, PDR-015, PDR-018 |
 | Cancellation | Either party cancels a confirmed booking; under 3 hours before start is flagged. | PDR-010, PDR-017 |
 | Session details | Date and time, duration, price, venue name and area before acceptance; exact address and instructions after. | PDR-013. Keeping the agreed price after profile edits is not approved. |
@@ -142,7 +140,7 @@ A disputed completion is an issue raised on a completed booking (PDR-011), not a
 - **Alerts.** Each trainer request alert is recorded as sent or failed, so the expiry rate can be read against delivery (not approved).
 - **Visible status.** A client can tell pending, confirmed, declined, expired, withdrawn and cancelled apart.
 - **Payment.** Money moves directly between client and trainer. The platform has no checkout, refund, payout or payment status, and completion does not mean payment was received (PDR-004).
-- **Price and venue changes.** Keeping the agreed price, duration and venue after profile edits is not approved (O11).
+- **Price and venue changes.** A booking keeps its agreed price, duration and venue when the trainer edits their profile (PDR-021).
 
 ## 7. Exceptions
 
@@ -197,10 +195,10 @@ Metrics measure session outcomes, not revenue or verified payment.
 |---|---|---|
 | O6 | Reminders before a session (channel and timing)? Which channel carries client notices? Should the 1-hour clock run around the clock, since a late-evening request can expire while the trainer sleeps? | To define. The trainer request alert is settled (PDR-012); the around-the-clock expiry is accepted for the first release. |
 | O7 | Launch city and country, language, currency, session durations, and who owns venue-entry costs and whether they count toward the displayed price? | Single city/country and one language are existing architecture decisions; values are open. |
-| O9 | Browsing before sign-in, search filters, maps, and the minimum client information shown to the trainer? | Browse before sign-in; basic filters. Not approved. |
+| O9 | Maps, the search filter list, and the minimum client information shown to the trainer? | Browsing before sign-in and basic filters are decided (PDR-020). Maps and the client information are still open. |
 | O10 | Admin authority beyond trainer approval and dispute review (cancellation overrides, trainer rejection or suspension, dispute remedies)? Completion never recorded, earliest time to record it, dispute window and issue end state? No-show reporting and handling? | To define. |
-| O11 | Keeping the agreed price, duration and venue after profile edits; what counts as a material change, and how participants agree to one? | Keep the agreement. Not approved. |
-| O12 | One venue or several per trainer? Recurring bookings, packages, chat and calendar sync: in or out of the first release? | One venue for the first release. Not approved. |
+| O11 | What counts as a material change to an agreed booking, and how participants agree to one? | Keeping the agreed terms after profile edits is decided (PDR-021). The material-change rule is still open. |
+| O12 | One venue or several per trainer? Recurring bookings, packages, chat and calendar sync: in or out of the first release? | Decided: one venue per trainer; the rest is out of the first release (PDR-022). |
 | O13 | Trust, safety and privacy rules for in-person sessions between strangers, including health-related data and how admin accounts are created? | To define before the first real session (Architecture.md section 9). |
 
 ## 11. Risks and mitigations
