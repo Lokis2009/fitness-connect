@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts everything for local development:
-#   postgres + redis (docker), then api (3000), client-web (4200), trainer-web (4201), admin-web (4202).
+#   postgres + redis + phoenix (docker), then api (3000), client-web (4200), trainer-web (4201), admin-web (4202).
 # Usage: tools/dev/start-all.sh [--no-infra] [--no-migrate]   (or: pnpm dev:all)
 # Ctrl+C stops the four servers. Infra keeps running; stop it with `pnpm dev:infra:down`.
 set -euo pipefail
@@ -37,7 +37,7 @@ if [ ! -f .env ]; then
 fi
 
 if [ "$START_INFRA" = true ]; then
-  echo "Starting postgres and redis..."
+  echo "Starting postgres, redis and phoenix..."
   pnpm dev:infra
 fi
 
