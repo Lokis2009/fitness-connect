@@ -31,7 +31,7 @@ workstreams:
     name: Client and admin home pages
     state: in-progress
     summary: Backlog for a minimal client home and an admin home that lists users and trainers by role.
-    next: GET /admin/users (HP-1, HP-3) is done; once the shared UI components (HP-2) merge, build the admin page (HP-4, HP-5, HP-7).
+    next: HP-1 to HP-6 are done (admin home lists users by role with paging; client home greets the client with an empty state); add seed data and the e2e smoke (HP-7).
     links:
       - docs/backlog/home-pages.md
       - docs/plans/admin-users-list.md
@@ -55,8 +55,8 @@ workstreams:
 
   - id: trainer-home
     name: Trainer home screen
-    state: in-progress
-    summary: "The approved trainer's home (pending booking requests and today's and tomorrow's sessions) and the read-only /setup page are merged on main (PR #9), from the contract to the e2e tests."
+    state: done
+    summary: The approved trainer's home (pending booking requests and today's and tomorrow's sessions) and the read-only /setup page are merged to main, from the contract to the e2e tests.
     next: Confirm the 960 px desktop column width with the design owner and run the manual browser check.
     links:
       - docs/designs/trainer-home.md
