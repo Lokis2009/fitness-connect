@@ -8,7 +8,7 @@
     "dev:infra:down": "docker compose down",
     "check:prod-bundles": "node tools/check-prod-bundles.mjs",
     "test:hooks": "node --test .claude/hooks/*.test.mjs",
-    "test:tools": "node --test tools/status/*.test.mjs",
+    "test:tools": "node --test tools/status/*.test.mjs tools/dev/*.test.mjs",
     "status:generate": "node tools/status/generate.mjs",
     "status:check": "node tools/status/generate.mjs --check",
     "mock:api": "prism mock libs/shared/api-contract/openapi/openapi.yaml --port 4010",
