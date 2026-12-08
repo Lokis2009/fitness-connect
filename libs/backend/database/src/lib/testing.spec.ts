@@ -93,8 +93,13 @@ describe('prepareTestDatabase', () => {
     );
     expect(users.map((u) => u.email)).toEqual([
       'admin@example.com',
+      'chris.client@example.com',
       'client@example.com',
+      'jamie.client@example.com',
+      'jordan.trainer@example.com',
+      'morgan.client@example.com',
       'pat.pending@example.com',
+      'sam.trainer@example.com',
       'trainer@example.com',
     ]);
   });
