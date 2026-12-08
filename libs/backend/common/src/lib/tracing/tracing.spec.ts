@@ -26,12 +26,14 @@ describe('startTracing', () => {
     startTracing({
       collectorEndpoint: 'http://localhost:6006',
       projectName: 'fitness-connect',
+      batch: false,
     });
 
     expect(registerMock).toHaveBeenCalledWith(
       expect.objectContaining({
         url: 'http://localhost:6006',
         projectName: 'fitness-connect',
+        batch: false,
       }),
     );
   });
