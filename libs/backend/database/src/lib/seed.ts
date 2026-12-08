@@ -23,6 +23,21 @@ export interface SeedUser {
 export const SEED_USERS: readonly SeedUser[] = [
   { email: 'client@example.com', displayName: 'Casey Client', role: 'client' },
   {
+    email: 'chris.client@example.com',
+    displayName: 'Chris Client',
+    role: 'client',
+  },
+  {
+    email: 'jamie.client@example.com',
+    displayName: 'Jamie Client',
+    role: 'client',
+  },
+  {
+    email: 'morgan.client@example.com',
+    displayName: 'Morgan Client',
+    role: 'client',
+  },
+  {
     email: 'trainer@example.com',
     displayName: 'Taylor Trainer',
     role: 'trainer',
@@ -30,6 +45,16 @@ export const SEED_USERS: readonly SeedUser[] = [
   {
     email: 'pat.pending@example.com',
     displayName: 'Pat Pending',
+    role: 'trainer',
+  },
+  {
+    email: 'jordan.trainer@example.com',
+    displayName: 'Jordan Trainer',
+    role: 'trainer',
+  },
+  {
+    email: 'sam.trainer@example.com',
+    displayName: 'Sam Trainer',
     role: 'trainer',
   },
   { email: 'admin@example.com', displayName: 'Alex Admin', role: 'admin' },
