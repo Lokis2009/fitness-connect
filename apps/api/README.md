@@ -86,6 +86,6 @@ The contract test bundles the OpenAPI file with the Redocly CLI and checks real 
   otherwise `jest.config.cts` fails to compile ("Cannot find name 'module'").
 - `jose` is ESM only. Jest compiles it to CommonJS (`transformIgnorePatterns` plus `allowJs` in
   `tsconfig.spec.json`, for `identity` and `api`). At runtime the webpack build requires it as an external,
-  which needs Node 20.19+ or 22.12+ (`require(esm)`).
+  which needs Node 22.22.3+ (the Angular CLI requirement; `@arizeai/phoenix-otel` needs 22.15+).
 - `drizzle-kit` loads the schema without tsconfig path aliases, so `schema/users.ts` only imports types from
   workspace libs. `db:migrate` and `db:seed` run through `@swc-node/register` with `tsconfig.base.json`.

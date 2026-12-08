@@ -25,8 +25,8 @@ for arg in "$@"; do
 done
 
 # Older Node versions make Nx fail with "Failed to process project graph".
-if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) || (a === 20 && b >= 19) ? 0 : 1)'; then
-  echo "Node $(node --version) is too old: need 20.19+ or 22.12+ (see .nvmrc; run 'nvm use')." >&2
+if ! node -e 'const [M, m, p] = process.versions.node.split(".").map(Number); process.exit((M === 22 && (m > 22 || (m === 22 && p >= 3))) || (M === 24 && m >= 15) || M >= 26 ? 0 : 1)'; then
+  echo "Node $(node --version) is too old: need 22.22.3+ (see .nvmrc; run 'nvm use')." >&2
   exit 1
 fi
 
