@@ -1,0 +1,54 @@
+{
+  "skills": {
+    "phoenix-cli": {
+      "commit": "a1f9ef869a1098e97081ebe68607f82cdb5ae6ca",
+      "computedHash": "999e3c38b6712666ae4fb17257ef9d2e0ddc601256896b5d28cd365c6c1ebb30",
+      "skillPath": "skills/phoenix-cli/SKILL.md",
+      "source": "Arize-ai/phoenix",
+      "sourceType": "github"
+    },
+    "phoenix-error-analysis": {
+      "commit": "a1f9ef869a1098e97081ebe68607f82cdb5ae6ca",
+      "computedHash": "b86bdae695f78c9138e50c7c8fde267562d60dc1d9b258bd2dd16760b2e8c1e7",
+      "skillPath": "skills/phoenix-error-analysis/SKILL.md",
+      "source": "Arize-ai/phoenix",
+      "sourceType": "github"
+    },
+    "phoenix-evals": {
+      "commit": "a1f9ef869a1098e97081ebe68607f82cdb5ae6ca",
+      "computedHash": "9a8d72db3f60c09ad657b23573a3483eeeac1dc7382aa6de92fe3865983dc9fc",
+      "skillPath": "skills/phoenix-evals/SKILL.md",
+      "source": "Arize-ai/phoenix",
+      "sourceType": "github"
+    },
+    "phoenix-experiments": {
+      "commit": "a1f9ef869a1098e97081ebe68607f82cdb5ae6ca",
+      "computedHash": "8ef5e03fe71705aed78786baafd2db4a3d73ae5204b8f40ada26db1cb89ac3d2",
+      "skillPath": "skills/phoenix-experiments/SKILL.md",
+      "source": "Arize-ai/phoenix",
+      "sourceType": "github"
+    },
+    "phoenix-harbor": {
+      "commit": "a1f9ef869a1098e97081ebe68607f82cdb5ae6ca",
+      "computedHash": "1689247b94de8032144c8bdb9e42279b6847f20b96f4d136ae6dd62e07a487e6",
+      "skillPath": "skills/phoenix-harbor/SKILL.md",
+      "source": "Arize-ai/phoenix",
+      "sourceType": "github"
+    },
+    "phoenix-judge-alignment": {
+      "commit": "a1f9ef869a1098e97081ebe68607f82cdb5ae6ca",
+      "computedHash": "2674d60178287ad83865b8573532dbbf938d0bcd59f5b46f195a0a64435e5380",
+      "skillPath": "skills/phoenix-judge-alignment/SKILL.md",
+      "source": "Arize-ai/phoenix",
+      "sourceType": "github"
+    },
+    "phoenix-tracing": {
+      "commit": "a1f9ef869a1098e97081ebe68607f82cdb5ae6ca",
+      "computedHash": "f2e708b9d620455f03bdf7ceb0bf4b0c478a474dbad43c8ab551994d17f728ed",
+      "skillPath": "skills/phoenix-tracing/SKILL.md",
+      "source": "Arize-ai/phoenix",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
