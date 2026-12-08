@@ -1,6 +1,6 @@
 import { CallHandler, ExecutionContext, HttpException } from '@nestjs/common';
 import { SpanStatusCode, trace } from '@arizeai/phoenix-otel';
-import { lastValueFrom, of, throwError } from 'rxjs';
+import { lastValueFrom, NEVER, of, throwError } from 'rxjs';
 import { HttpTracingInterceptor } from './http-tracing.interceptor';
 
 function createSpanMock() {
@@ -97,6 +97,18 @@ describe('HttpTracingInterceptor', () => {
       'http.response.status_code',
       409,
     );
+    expect(span.end).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the span when the caller unsubscribes before the response completes', () => {
+    const context = createHttpContext('GET', '/v1/stream', 200);
+    const next: CallHandler = { handle: () => NEVER };
+
+    const subscription = interceptor
+      .intercept(context, next)
+      .subscribe();
+    subscription.unsubscribe();
+
     expect(span.end).toHaveBeenCalledTimes(1);
   });
 
