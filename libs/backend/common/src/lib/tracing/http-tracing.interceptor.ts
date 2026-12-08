@@ -6,7 +6,7 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { SpanStatusCode, trace } from '@arizeai/phoenix-otel';
-import { Observable, tap } from 'rxjs';
+import { finalize, Observable, tap } from 'rxjs';
 
 const TRACER_NAME = 'fitness-connect-api';
 
@@ -55,7 +55,6 @@ export class HttpTracingInterceptor implements NestInterceptor {
                 response.statusCode,
               );
             }
-            span.end();
           },
           error: (error: unknown) => {
             const statusCode =
@@ -68,9 +67,10 @@ export class HttpTracingInterceptor implements NestInterceptor {
               code: SpanStatusCode.ERROR,
               message: error instanceof Error ? error.message : String(error),
             });
-            span.end();
           },
         }),
+        // finalize also runs on unsubscribe, which skips complete and error.
+        finalize(() => span.end()),
       );
     });
   }
