@@ -35,3 +35,6 @@ playwright-report
 
 # Local CodeMie analytics exports
 docs/codemie/
+
+# Added by px setup — local Phoenix credentials
+.px/
