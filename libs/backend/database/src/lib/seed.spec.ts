@@ -39,8 +39,13 @@ describe('seedDevUsers', () => {
     expect(DEV_PASSWORD).toBe('password');
     expect(SEED_USERS.map((u) => [u.email, u.role])).toEqual([
       ['client@example.com', 'client'],
+      ['chris.client@example.com', 'client'],
+      ['jamie.client@example.com', 'client'],
+      ['morgan.client@example.com', 'client'],
       ['trainer@example.com', 'trainer'],
       ['pat.pending@example.com', 'trainer'],
+      ['jordan.trainer@example.com', 'trainer'],
+      ['sam.trainer@example.com', 'trainer'],
       ['admin@example.com', 'admin'],
     ]);
   });
@@ -51,8 +56,13 @@ describe('seedDevUsers', () => {
     const rows = await allUsers();
     expect(rows.map((u) => [u.email, u.displayName, u.role])).toEqual([
       ['admin@example.com', 'Alex Admin', 'admin'],
+      ['chris.client@example.com', 'Chris Client', 'client'],
       ['client@example.com', 'Casey Client', 'client'],
+      ['jamie.client@example.com', 'Jamie Client', 'client'],
+      ['jordan.trainer@example.com', 'Jordan Trainer', 'trainer'],
+      ['morgan.client@example.com', 'Morgan Client', 'client'],
       ['pat.pending@example.com', 'Pat Pending', 'trainer'],
+      ['sam.trainer@example.com', 'Sam Trainer', 'trainer'],
       ['trainer@example.com', 'Taylor Trainer', 'trainer'],
     ]);
     expect(rows.every((u) => u.displayName.length > 0)).toBe(true);
@@ -66,14 +76,16 @@ describe('seedDevUsers', () => {
       .from(devCredentials)
       .innerJoin(users, eq(users.id, devCredentials.userId));
 
-    expect(credentials).toHaveLength(4);
+    expect(credentials).toHaveLength(SEED_USERS.length);
     for (const { hash } of credentials) {
       expect(hash).toMatch(/^scrypt\$\d+\$\d+\$\d+\$[\w-]+\$[\w-]+$/);
       expect(hash).not.toContain(DEV_PASSWORD);
       await expect(verifyPassword(DEV_PASSWORD, hash)).resolves.toBe(true);
       await expect(verifyPassword('wrong', hash)).resolves.toBe(false);
     }
-    expect(new Set(credentials.map((c) => c.hash)).size).toBe(4);
+    expect(new Set(credentials.map((c) => c.hash)).size).toBe(
+      SEED_USERS.length,
+    );
   });
 
   it('is idempotent and keeps ids and hashes stable', async () => {

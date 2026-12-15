@@ -35,8 +35,38 @@ function runDatabaseTask(task: 'migrate' | 'seed'): void {
   }
 }
 
+/**
+ * Empties the application tables so every run starts from the seed. Tables that belong to an
+ * extension (PostGIS) and the migration log (schema `drizzle`) are kept. The tables are truncated
+ * rather than dropped because the API server is already connected when global setup runs.
+ */
+async function resetData(): Promise<void> {
+  const client = new Client({ connectionString: E2E_DATABASE_URL });
+  await client.connect();
+  try {
+    const tables = await client.query<{ name: string }>(
+      `SELECT c.relname AS name
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public'
+          AND c.relkind = 'r'
+          AND NOT EXISTS (
+            SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype = 'e'
+          )`,
+    );
+    if (tables.rowCount === 0) {
+      return;
+    }
+    const names = tables.rows.map((row) => `"public"."${row.name}"`).join(', ');
+    await client.query(`TRUNCATE ${names} CASCADE`);
+  } finally {
+    await client.end();
+  }
+}
+
 export default async function globalSetup(): Promise<void> {
   await ensureDatabase();
+  await resetData();
   runDatabaseTask('migrate');
   runDatabaseTask('seed');
 }
