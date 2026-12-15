@@ -15,7 +15,26 @@ module.exports = {
       compiler: 'tsc',
       main: './src/main.ts',
       tsConfig: './tsconfig.app.json',
-      assets: ['./src/assets'],
+      assets: [
+        './src/assets',
+        // The container runs migrations from the built output (MIGRATIONS_FOLDER points here).
+        {
+          glob: '**/*',
+          input: '../../libs/backend/database/migrations',
+          output: 'migrations',
+        },
+      ],
+      // One-off commands run from the same image as the API: `node migrate.js` and `node seed.js`.
+      additionalEntryPoints: [
+        {
+          entryName: 'migrate',
+          entryPath: 'libs/backend/database/src/cli/migrate.ts',
+        },
+        {
+          entryName: 'seed',
+          entryPath: 'libs/backend/database/src/cli/seed.ts',
+        },
+      ],
       optimization: false,
       outputHashing: 'none',
       generatePackageJson: true,

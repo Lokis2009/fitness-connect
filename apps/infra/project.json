@@ -1,0 +1,74 @@
+{
+  "name": "infra",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/infra/src",
+  "projectType": "application",
+  "tags": ["scope:infra", "type:infra-app"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml"],
+      "outputs": ["{workspaceRoot}/dist/apps/infra/cdk.out"],
+      "options": {
+        "cwd": "apps/infra",
+        "commands": ["tsc -p tsconfig.app.json --noEmit", "cdk synth --quiet"],
+        "parallel": false
+      }
+    },
+    "synth": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk synth --quiet"
+      }
+    },
+    "test": {
+      "options": {
+        "passWithNoTests": true
+      }
+    },
+    "diff": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk diff"
+      }
+    },
+    "bootstrap": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk bootstrap"
+      }
+    },
+    "deploy-github": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy fc-dev-github --exclusively"
+      }
+    },
+    "deploy-base": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy fc-dev-base --exclusively --require-approval never --outputs-file ../../dist/apps/infra/outputs-base.json"
+      }
+    },
+    "deploy-api": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy fc-dev-api --exclusively --require-approval never --outputs-file ../../dist/apps/infra/outputs-api.json"
+      }
+    },
+    "deploy-web": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/infra",
+        "command": "cdk deploy fc-dev-web --exclusively --require-approval never --outputs-file ../../dist/apps/infra/outputs-web.json"
+      }
+    }
+  }
+}

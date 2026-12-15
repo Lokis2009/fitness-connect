@@ -45,6 +45,8 @@ A marketplace connecting fitness trainers with clients ("Uber for fitness traine
 | D24 | Problem details | Problem details (RFC 9457) carry an optional `code` extension member, so a client can tell one 403 or 409 from another (for example `trainer-not-approved`, `booking-expired`). The contract describes the codes in text and does not make them an enum | Decided |
 | D25 | Cross-module reads | A module that needs another module's data calls that module's public lookup, in one batched call, and merges the result in memory. It does not query the other module's tables. Example: `booking` gets client names from `identity` (`UsersService.displayNames`) and venues from `trainers` (`TrainersService.venuesByIds`) | Decided |
 | D26 | Tracing | Traces go to Arize Phoenix through `@arizeai/phoenix-otel` (OpenTelemetry, OTLP over HTTP). The API starts tracing only when `PHOENIX_COLLECTOR_ENDPOINT` is set, so tests and CI export nothing. Locally Phoenix runs in Docker Compose. Hosting Phoenix outside local dev is open (section 8). The package needs Node 22.15+, so `.nvmrc` pins Node 22 | Decided (production hosting: Open) |
+| D27 | IaC | AWS CDK in TypeScript, Nx project `apps/infra`, tested with CDK assertion tests | Decided |
+| D28 | Dev environment | One shared `dev` environment on AWS, deployed from `main` by GitHub Actions through OIDC. Design and cost choices in `docs/plans/dev-environment.md`. It serves development builds with the dev login until Cognito is connected, so it holds fake data only | Decided |
 
 ## 3. High-level architecture
 
@@ -202,9 +204,9 @@ Angular coding standards (signals, standalone defaults, native control flow, Sig
 - API: ECS Fargate behind an ALB, containerized with Docker, autoscaling on CPU/requests. WebSocket support via ALB with sticky sessions not required when using the Redis adapter.
 - DB: RDS PostgreSQL (Multi-AZ in production). Cache: ElastiCache Redis.
 - Secrets: AWS Secrets Manager / SSM Parameter Store.
-- IaC: Terraform or AWS CDK. **Open**.
-- CI/CD: GitHub Actions with `nx affected` for lint, test, build. **Open** (CI platform not confirmed).
-- Environments: local (Docker Compose with Postgres+PostGIS and Redis), staging, production.
+- IaC: AWS CDK in TypeScript (D27).
+- CI/CD: GitHub Actions. `ci.yml` runs `nx affected` for lint, test, build and e2e; `deploy-dev.yml` deploys `main` to the dev environment (D28).
+- Environments: local (Docker Compose with Postgres+PostGIS and Redis), dev (shared, AWS, see `docs/plans/dev-environment.md`), staging, production. Dev is cost-trimmed (no NAT, no Redis, single-AZ micro database); staging and production follow the diagram above.
 - Observability: structured logs to CloudWatch, metrics and tracing via OpenTelemetry. Error tracking (Sentry proposed).
 
 ## 9. Cross-cutting concerns
@@ -227,7 +229,7 @@ Single list of unresolved decisions. When one is answered, move it to section 2 
 | 3 | Video provider (Daily, Twilio, LiveKit, Chime SDK) | Future online sessions; deferred from first release | No video integration in first release (PDR-002) |
 | 4 | Maps and geocoding provider | Service area, venue picker, geo search | Venue as text plus coordinates |
 | 5 | ~~ORM~~ | | Resolved: Drizzle (D18) |
-| 6 | IaC tool (Terraform or CDK). CI platform resolved: GitHub Actions (D19) | First deployment | Local only until needed |
+| 6 | ~~IaC tool~~ | | Resolved: AWS CDK (D27); CI is GitHub Actions (D19) |
 | 7 | Launch country (regulation, currency, payment provider availability, VAT) | Payments, privacy rules | Single currency, no tax handling |
 | 8 | Whether venues become first-class partners | `locations` data model | Venue is a simple location entity (D12) |
 | 9 | Trainer verification requirements (documents, background checks) | Onboarding, admin queue | Document upload plus manual admin review |
@@ -254,6 +256,15 @@ Phase 1 (foundation and login) is done: the Nx workspace, the three Angular apps
 - **Commit guard.** The hook that enforces commit format and green checks is in the gitignored `.claude/settings.local.json`, so it protects only this machine.
 - **Local setup notes.** Official PostGIS images are amd64 only and run under emulation on Apple Silicon. The `docker` CLI path may need adding to your shell (`/Applications/Docker.app/Contents/Resources/bin`).
 - **Formatting.** Prettier is configured but not applied consistently across the repo.
+
+## 12a. Known follow-ups from the dev environment
+
+- **Never deployed yet.** The stacks are covered by assertion tests and `cdk synth`, and the image was built and started locally, but no AWS resources have been created from this code. Expect the first run to need small fixes.
+- **Public dev login.** Anyone with a dev URL can sign in as a seeded user. Add a WAF IP allow-list on the distributions if that becomes a concern.
+- **TLS.** The API connects to RDS with `sslmode=no-verify` (encrypted, certificate not checked) and CloudFront reaches the ALB over HTTP inside AWS. Bake the RDS CA bundle into the image and add a certificate and HTTPS listener (needs a domain) before staging.
+- **Migration ordering.** Migrate and seed run after the new API version is live, so migrations must be backward compatible for one release.
+- **Dev builds.** Dev serves unoptimised development builds; the Cognito work should add a staging environment that serves production builds.
+- **No Redis.** ElastiCache is added with the first feature that uses Redis.
 
 ## 13. Form controls
 
