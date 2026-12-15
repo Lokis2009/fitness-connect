@@ -1,4 +1,15 @@
-import { Component, computed, effect, inject, input, model, output, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+  viewChild,
+} from '@angular/core';
 import type { FormValueControl } from '@angular/forms/signals';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormField } from '@angular/material/form-field';
@@ -25,6 +36,7 @@ let nextId = 0;
   template: `
     <mat-form-field class="w-full" appearance="outline" subscriptSizing="dynamic">
       <select
+        #native
         matNativeControl
         [id]="controlId"
         [disabled]="disabled() || readonly()"
@@ -37,8 +49,12 @@ let nextId = 0;
         (change)="onChange($event)"
         (blur)="touch.emit()"
       >
+        <!-- Shown when the value matches no option, so the browser does not show the first one instead. -->
+        @if (!hasMatch()) {
+          <option value="" disabled hidden></option>
+        }
         @for (option of options(); track option.value) {
-          <option [value]="option.value" [selected]="option.value === value()">{{ option.label }}</option>
+          <option [value]="option.value">{{ option.label }}</option>
         }
       </select>
     </mat-form-field>
@@ -61,8 +77,10 @@ export class FcSelect implements FormValueControl<string> {
 
   private readonly formField = inject(FC_FORM_FIELD, { optional: true });
   private readonly matInput = viewChild(MatInput);
+  private readonly native = viewChild.required<ElementRef<HTMLSelectElement>>('native');
 
   protected readonly controlId = this.formField?.controlId ?? `fc-select-${nextId++}`;
+  protected readonly hasMatch = computed(() => this.options().some((option) => option.value === this.value()));
   protected readonly describedBy = computed(() => this.formField?.describedBy() ?? '');
   private readonly showInvalid = computed(() => this.formField?.invalid() ?? false);
 
@@ -70,6 +88,12 @@ export class FcSelect implements FormValueControl<string> {
   protected readonly errorStateMatcher: ErrorStateMatcher = { isErrorState: () => this.showInvalid() };
 
   constructor() {
+    // The browser picks its own option whenever options are added or removed, so set the shown
+    // option from the value after each render. An unmatched value shows the blank placeholder.
+    afterRenderEffect(() => {
+      // With no match, '' selects the placeholder, which comes before every real option.
+      this.native().nativeElement.value = this.hasMatch() ? this.value() : '';
+    });
     effect(() => {
       this.showInvalid();
       this.matInput()?.updateErrorState();

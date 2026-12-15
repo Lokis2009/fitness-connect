@@ -79,6 +79,34 @@ describe('FcPagination', () => {
     expect(range()).toBe('0 of 0');
   });
 
+  it('moves to the last page when the total shrinks below the current page', async () => {
+    const { host, range, update } = await setup();
+    await update((h) => h.page.set(5));
+
+    await update((h) => h.total.set(30));
+
+    expect(host.page()).toBe(2);
+    expect(range()).toBe('26 – 30 of 30');
+  });
+
+  it('returns to page 1 when there are no items left', async () => {
+    const { host, update } = await setup();
+    await update((h) => h.page.set(3));
+
+    await update((h) => h.total.set(0));
+
+    expect(host.page()).toBe(1);
+  });
+
+  it('moves to the last page when a larger page size leaves fewer pages', async () => {
+    const { host, update } = await setup();
+    await update((h) => h.page.set(5));
+
+    await update((h) => h.pageSize.set(50));
+
+    expect(host.page()).toBe(3);
+  });
+
   it('moves to the next page and updates the page model', async () => {
     const { host, click } = await setup();
 

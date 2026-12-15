@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input } from '@angular/core';
+import { FC_APP_SHELL } from '../app-shell/app-shell';
 
 export type FcPageAlign = 'center' | 'top';
 
@@ -15,6 +16,8 @@ const CONTENT_CLASSES: Record<FcPageAlign, string> = {
 /**
  * Full-height page container. `center` (default) centers its content, as the login pages do.
  * `top` is for list pages: one content block at most `--container-column` wide, with 20 px side padding.
+ * Inside `fc-app-shell` it takes over the `main` landmark from the shell and drops `min-h-screen`,
+ * because the shell already fills the viewport.
  */
 @Component({
   selector: 'fc-page',
@@ -29,6 +32,19 @@ export class FcPage {
   /** `center` centers the content (login pages), `top` lays out a list page. */
   readonly align = input<FcPageAlign>('center');
 
-  protected readonly mainClasses = computed(() => MAIN_CLASSES[this.align()]);
+  private readonly inAppShell: boolean;
+
+  protected readonly mainClasses = computed(() => {
+    const classes = MAIN_CLASSES[this.align()];
+    return this.inAppShell ? classes.replace('min-h-screen ', '') : classes;
+  });
   protected readonly contentClasses = computed(() => CONTENT_CLASSES[this.align()]);
+
+  constructor() {
+    const shell = inject(FC_APP_SHELL, { optional: true });
+    this.inAppShell = shell !== null;
+    if (shell) {
+      inject(DestroyRef).onDestroy(shell.registerPage());
+    }
+  }
 }

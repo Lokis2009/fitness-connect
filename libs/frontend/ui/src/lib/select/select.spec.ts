@@ -116,6 +116,30 @@ describe('FcSelect', () => {
       expect(select().selectedOptions[0].textContent?.trim()).toBe('Trainers');
     });
 
+    it('shows a blank, unselectable choice when the value matches no option', async () => {
+      const { fixture, host, select } = await setup();
+
+      host.options.set(OPTIONS.filter((option) => option.value !== ''));
+      await fixture.whenStable();
+
+      const shown = select().selectedOptions[0];
+      expect(shown.textContent?.trim()).toBe('');
+      expect(shown.disabled).toBe(true);
+      expect(host.value()).toBe('');
+    });
+
+    it('drops the blank choice once the value matches an option', async () => {
+      const { fixture, host, select } = await setup();
+      host.options.set(OPTIONS.filter((option) => option.value !== ''));
+      await fixture.whenStable();
+
+      host.value.set('client');
+      await fixture.whenStable();
+
+      expect(select().options).toHaveLength(2);
+      expect(select().selectedOptions[0].textContent?.trim()).toBe('Clients');
+    });
+
     it('writes the chosen option to the value model', async () => {
       const { fixture, host, select } = await setup();
 

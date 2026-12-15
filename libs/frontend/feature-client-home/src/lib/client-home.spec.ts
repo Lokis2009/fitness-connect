@@ -57,7 +57,7 @@ describe('ClientHome', () => {
       root,
       router: TestBed.inject(Router),
       header: () => root.querySelector('fc-app-shell header') as HTMLElement,
-      main: () => root.querySelector('fc-app-shell main') as HTMLElement,
+      main: () => root.querySelector('fc-app-shell [role="main"]') as HTMLElement,
       signOutButton: () =>
         root.querySelector<HTMLButtonElement>('fc-app-shell header fc-button button'),
     };
