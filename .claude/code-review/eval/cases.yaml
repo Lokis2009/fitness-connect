@@ -1,0 +1,16 @@
+cases:
+  - name: pr-23
+    base: 390e097feb015d33463519405504021f0361ca73
+    head: 4b829146d8503838d8701a50e9163dd3c6eb4a26
+    expected_findings:
+      - file: libs/backend/common/src/lib/tracing/http-tracing.interceptor.ts
+        line: 50
+        severity: important
+        summary: "The span is ended only in the tap complete and error callbacks. If the caller unsubscribes before the response completes, neither runs, so the span is never ended or exported."
+        failure_scenario: "A client aborts GET /v1/stream halfway through the response. The handler observable is unsubscribed, span.end() is never called, and the span for that request leaks and never reaches the collector."
+    source: fixed in PR 24
+  - name: pr-22
+    base: 7c0a02415332e9d57e8ff9af8736be188cec0b25
+    head: 390e097feb015d33463519405504021f0361ca73
+    expected_findings: []
+    source: "healthy PR, no known bug"
